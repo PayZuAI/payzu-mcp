@@ -36,7 +36,7 @@
     "gemini",
     "ai-tools"
   ],
-  "homepage": "https://docs.payzu.com.br/docs/pix/about",
+  "homepage": "https://docs.payzu.com.br/docs/pix/sobre",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/PayZuAI/payzu-mcp.git",

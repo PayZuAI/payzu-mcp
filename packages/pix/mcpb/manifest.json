@@ -9,8 +9,8 @@
     "name": "PayZu",
     "url": "https://payzu.com.br"
   },
-  "homepage": "https://docs.payzu.com.br/docs/getting-started/mcp-server",
-  "documentation": "https://docs.payzu.com.br/docs/getting-started/mcp-server",
+  "homepage": "https://docs.payzu.com.br/docs/comece-aqui/mcp",
+  "documentation": "https://docs.payzu.com.br/docs/comece-aqui/mcp",
   "support": "https://github.com/PayZuAI/payzu-mcp/issues",
   "icon": "icon.png",
   "server": {

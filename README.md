@@ -54,7 +54,7 @@ Restart Claude Desktop. Test by asking _"qual meu saldo PayZu?"_ — Claude will
 
 ## Sandbox
 
-Point the server at the [sandbox](https://docs.payzu.com.br/docs/pix/environments) with a sandbox token:
+Point the server at the [sandbox](https://docs.payzu.com.br/docs/pix/ambientes) with a sandbox token:
 
 ```json
 "env": {

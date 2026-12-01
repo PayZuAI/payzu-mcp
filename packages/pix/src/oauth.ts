@@ -416,7 +416,7 @@ export function createOauthRouter(config: OauthConfig): express.Router {
     res.json({
       resource: base,
       resource_name: 'PayZu',
-      resource_documentation: 'https://docs.payzu.com.br/docs/getting-started/mcp-server',
+      resource_documentation: 'https://docs.payzu.com.br/docs/comece-aqui/mcp',
       authorization_servers: [base],
       bearer_methods_supported: ['header'],
     });
