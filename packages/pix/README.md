@@ -1,6 +1,6 @@
 # @payzu/mcp-pix
 
-MCP server for the [PayZu Pix Processamento](https://docs.payzu.com.br/docs/pix/about) API. Plugs into Claude, Claude Code, Cursor, VS Code, Antigravity, Windsurf, and any other MCP-compatible AI client to let the assistant call PayZu's Pix API directly with typed tools.
+MCP server for the [PayZu Pix Processamento](https://docs.payzu.com.br/docs/pix/sobre) API. Plugs into Claude, Claude Code, Cursor, VS Code, Antigravity, Windsurf, and any other MCP-compatible AI client to let the assistant call PayZu's Pix API directly with typed tools.
 
 **47 tools** covering every operation of the public Pix API: charges, withdrawals, refunds, internal transfers, account info, reports, webhooks, callbacks and MED infractions. No admin endpoints exposed.
 
@@ -68,7 +68,7 @@ claude mcp add payzu-pix --env PAYZU_TOKEN=<your-token> -- npx -y @payzu/mcp-pix
 | Env var | Required | Default | Description |
 |---|---|---|---|
 | `PAYZU_TOKEN` | yes | — | Bearer token from the [dashboard](https://web.payzu.com.br/developers/credentials) |
-| `PAYZU_API_URL` | no | `https://api.pix.payzu.com.br/v1` | Set `https://pix.sandbox.payzu.dev/v1` to use the [sandbox](https://docs.payzu.com.br/docs/pix/environments) |
+| `PAYZU_API_URL` | no | `https://api.pix.payzu.com.br/v1` | Set `https://pix.sandbox.payzu.dev/v1` to use the [sandbox](https://docs.payzu.com.br/docs/pix/ambientes) |
 
 ## Revoking access
 
@@ -76,7 +76,7 @@ The hosted server issues stateless OAuth tokens that wrap your API token, so the
 
 ## Tools
 
-Each tool description links to the corresponding endpoint page in [docs.payzu.com.br](https://docs.payzu.com.br/docs/pix/about).
+Each tool description links to the corresponding endpoint page in [docs.payzu.com.br](https://docs.payzu.com.br/docs/pix/sobre).
 
 ### Pix charges (4)
 - `pix_create` — POST /pix
@@ -155,7 +155,7 @@ Each tool description links to the corresponding endpoint page in [docs.payzu.co
 
 ## Sandbox
 
-Point the server at the [sandbox](https://docs.payzu.com.br/docs/pix/environments) with a sandbox token:
+Point the server at the [sandbox](https://docs.payzu.com.br/docs/pix/ambientes) with a sandbox token:
 
 ```json
 "env": {
@@ -169,8 +169,8 @@ All 47 tools work the same in the sandbox, because the routes are the same as in
 ## Links
 
 - Hosted server: https://mcp.payzu.com.br/mcp
-- MCP guide: https://docs.payzu.com.br/docs/getting-started/mcp-server
-- Documentation: https://docs.payzu.com.br/docs/pix/about
+- MCP guide: https://docs.payzu.com.br/docs/comece-aqui/mcp
+- Documentation: https://docs.payzu.com.br/docs/pix/sobre
 - OpenAPI: https://docs.payzu.com.br/openapi/pix.json
 - llms-full.txt: https://docs.payzu.com.br/pix/llms-full.txt
 - Issues: https://github.com/PayZuAI/payzu-mcp/issues
