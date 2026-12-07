@@ -14,7 +14,7 @@ concurrency:
 jobs:
   dependency_review:
     name: Dependency Review
-    runs-on: ubuntu-latest
+    runs-on: payzu-linux-repository
     permissions:
       contents: read
       pull-requests: write
@@ -36,7 +36,7 @@ jobs:
 
   duplication:
     name: Code Duplication
-    runs-on: ubuntu-latest
+    runs-on: payzu-linux-repository
 
     steps:
       - name: Checkout
