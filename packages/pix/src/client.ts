@@ -1,4 +1,5 @@
-import axios, { AxiosError, AxiosInstance } from 'axios';
+import { randomUUID } from 'node:crypto';
+import axios, { AxiosError, AxiosInstance, InternalAxiosRequestConfig } from 'axios';
 import { VERSION } from './version.js';
 
 export interface PayzuError {
@@ -17,6 +18,20 @@ export interface HttpConfig {
 const RETRY_STATUSES = new Set([408, 429, 500, 502, 503, 504]);
 const RETRY_METHODS = new Set(['get', 'head', 'options']);
 const MAX_RETRIES = 3;
+
+// Only these templates may reach stderr, even if a new tool embeds data in its URL.
+const READ_ROUTES = [
+  '/pix', '/pix/key', '/pix/qr-code/:id', '/proof/:id', '/withdraw', '/withdraw/proof/:id',
+  '/internal-transfer', '/user', '/user/balance', '/user/summary', '/user/webhooks/sent/quantity',
+  '/user/webhooks/:id/sent/:callbackId', '/user/infractions/:id/defenses', '/user/infractions/:id/defenses/:defenseId',
+  ...['transactions', 'report', 'callbacks', 'bank-statements', 'deposit-pending', 'webhooks', 'infractions']
+    .flatMap((name) => [`/user/${name}`, `/user/${name}/:id`]),
+].map((route) => ({ route, pattern: new RegExp(`^${route.replace(/:\w+/g, '[^/]+')}$`) }));
+
+interface RetryConfig extends InternalAxiosRequestConfig {
+  __startedAt: number;
+  __retrying?: boolean;
+}
 
 function backoffMs(attempt: number): number {
   const base = 250 * Math.pow(2, attempt);
@@ -39,18 +54,50 @@ export function createHttp({ token, baseUrl }: HttpConfig): AxiosInstance {
     },
   });
 
+  http.interceptors.request.use((cfg) => Object.assign(cfg, { __startedAt: performance.now() }));
   http.interceptors.response.use(undefined, async (err: AxiosError<PayzuError>) => {
-    const cfg = err.config as (typeof err.config & { __retry?: number }) | undefined;
-    if (!cfg) throw err;
-    const status = err.response?.status ?? 0;
+    const cfg = err.config as RetryConfig | undefined;
+    if (!cfg || cfg.__retrying) throw err;
     const method = (cfg.method ?? 'get').toLowerCase();
-    cfg.__retry = (cfg.__retry ?? 0) + 1;
-    if (cfg.__retry > MAX_RETRIES || !RETRY_STATUSES.has(status) || !RETRY_METHODS.has(method)) {
-      throw err;
+    let status = err.response?.status;
+    if (!RETRY_METHODS.has(method) || !RETRY_STATUSES.has(status ?? 0)) throw err;
+
+    // The original interceptor owns the entire sequence, including failures without an Axios config.
+    cfg.__retrying = true;
+    const correlationId = randomUUID();
+    const route = READ_ROUTES.find(({ pattern }) => pattern.test(cfg.url ?? ''))?.route ?? 'unknown';
+    let attempt = 1;
+    let startedAt = cfg.__startedAt;
+
+    function log(outcome: 'retry_scheduled' | 'success' | 'failed', retryInMs?: number) {
+      process.stderr.write(JSON.stringify({
+        event: 'pix.http.retry', correlationId, method, route, attempt, outcome,
+        severity: outcome === 'retry_scheduled' ? 'WARNING' : outcome === 'success' ? 'INFO' : 'ERROR',
+        durationMs: Math.round(performance.now() - startedAt), retryInMs, statusCode: status,
+        errorCode: outcome === 'success' ? undefined : status ? `HTTP_${status}` : 'REQUEST_FAILED',
+      }) + '\n');
     }
-    process.stderr.write(`[payzu-mcp-pix] retry ${cfg.__retry}/${MAX_RETRIES} ${cfg.method} ${cfg.url} (status=${status})\n`);
-    await sleep(backoffMs(cfg.__retry - 1));
-    return http.request(cfg);
+
+    for (;;) {
+      const delay = Math.floor(backoffMs(attempt - 1));
+      const waiting = sleep(delay);
+      log('retry_scheduled', delay);
+      await waiting;
+      attempt++;
+      startedAt = performance.now();
+      try {
+        const response = await http.request(cfg);
+        status = response.status;
+        log('success');
+        return response;
+      } catch (error) {
+        status = axios.isAxiosError(error) ? error.response?.status : undefined;
+        if (attempt > MAX_RETRIES || !RETRY_STATUSES.has(status ?? 0)) {
+          log('failed');
+          throw error;
+        }
+      }
+    }
   });
 
   return http;

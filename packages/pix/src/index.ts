@@ -6,7 +6,7 @@ import { env } from './env.js';
 import { VERSION } from './version.js';
 
 async function main() {
-  process.stderr.write(`[payzu-mcp-pix] starting v${VERSION} baseURL=${env.PAYZU_API_URL}\n`);
+  process.stderr.write(`[payzu-mcp-pix] starting v${VERSION}\n`);
   const http = createHttp({ token: env.PAYZU_TOKEN, baseUrl: env.PAYZU_API_URL });
   const server = createServer(http, { enableCashOut: true });
   const transport = new StdioServerTransport();

@@ -1,5 +1,8 @@
 #!/usr/bin/env node
+import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
@@ -7,7 +10,7 @@ const pkg = require('../package.json');
 
 const ANTHROPIC_OPENAI_TOOL_NAME = /^[a-zA-Z0-9_-]{1,64}$/;
 const GEMINI_TOOL_NAME = /^[a-zA-Z_][a-zA-Z0-9_.-]{0,63}$/;
-const TIMEOUT_MS = 15000;
+const TIMEOUT_MS = 21000; // Includes up to 5.75s of retry backoff.
 const HOSTED_PORT = 18765;
 
 const active = { children: [] };
@@ -86,10 +89,9 @@ function parseLine(line) {
   }
 }
 
-function createClient() {
+function createClient(apiUrl) {
   const child = spawn(process.execPath, ['dist/index.js'], {
-    env: { ...process.env, PAYZU_TOKEN: 'dummy-token', PAYZU_API_URL: 'http://127.0.0.1:9' },
-    stdio: ['pipe', 'pipe', 'inherit'],
+    env: { ...process.env, PAYZU_TOKEN: 'dummy-token', PAYZU_API_URL: apiUrl, no_proxy: '127.0.0.1' },
   });
   active.children.push(child);
   const pending = new Map();
@@ -168,9 +170,55 @@ function hasExpectedHints(tool) {
   return Boolean(tool.title) && Object.entries(expected).every(([key, value]) => tool.annotations?.[key] === value);
 }
 
+const proofCases = [[200], [503, 200], [503, 503, 503, 200], [503, 503, 503, 503]];
+
+function checkRetryLogs(stderr) {
+  assert.doesNotMatch(stderr, /fixture|dummy-token|127\.0\.0\.1/i);
+  const events = stderr.split('\n').filter((line) => line.startsWith('{')).map(parseLine);
+  const ids = new Set();
+  for (const statuses of proofCases.filter((list) => list.length > 1)) {
+    const batch = events.splice(0, statuses.length);
+    assert.deepEqual(batch.map((entry) => entry.statusCode), statuses);
+    const { correlationId } = batch[0];
+    assert.match(correlationId, /^[a-f0-9-]{36}$/);
+    assert.ok(!ids.has(correlationId));
+    ids.add(correlationId);
+    batch.forEach((entry, index) => {
+      assert.equal(entry.event, 'pix.http.retry');
+      assert.equal(entry.method, 'get');
+      assert.equal(entry.correlationId, correlationId);
+      assert.equal(entry.attempt, index + 1);
+      assert.equal(entry.route, '/proof/:id');
+      assert.ok(Number.isInteger(entry.durationMs) && entry.durationMs >= 0);
+      const retry = index < statuses.length - 1;
+      const ok = statuses[index] === 200;
+      assert.equal(entry.outcome, retry ? 'retry_scheduled' : ok ? 'success' : 'failed');
+      assert.equal(entry.severity, retry ? 'WARNING' : ok ? 'INFO' : 'ERROR');
+      assert.equal(entry.errorCode, ok ? undefined : 'HTTP_503');
+      if (retry) assert.ok(entry.retryInMs > 0);
+    });
+  }
+  assert.equal(events.length, 0);
+}
+
 async function main() {
   const timer = setTimeout(() => bail(`timeout de ${TIMEOUT_MS}ms excedido`), TIMEOUT_MS);
-  const { child, request, notify } = createClient();
+  const statuses = proofCases.flat();
+  const api = createServer((req, res) => {
+    const status = statuses.shift();
+    if (!status || req.method !== 'GET' || req.url !== '/fixture-base/proof/fixture-id?type=base64') {
+      bail('chamada inesperada na API de teste');
+    }
+    res.writeHead(status, { 'content-type': 'application/json' });
+    res.end(JSON.stringify(status === 200
+      ? { base64: 'fixture-proof' }
+      : { message: 'fixture-message', errorCode: 'UNAVAILABLE', requestId: 'fixture-id-api' }));
+  });
+  api.listen(0, '127.0.0.1');
+  await once(api, 'listening');
+  const { child, request, notify } = createClient(`http://127.0.0.1:${api.address().port}/fixture-base`);
+  let stderr = '';
+  child.stderr.on('data', (chunk) => { stderr += chunk; });
 
   const init = await request('initialize', {
     protocolVersion: '2025-06-18',
@@ -213,14 +261,29 @@ async function main() {
     bail(`divergência no hospedado. faltando: [${hostedMissing.join(', ')}] extras: [${hostedExtra.join(', ')}]`);
   }
 
+  for (const scenario of proofCases) {
+    const { result } = await request('tools/call', { name: 'pix_proof', arguments: { id: 'fixture-id' } });
+    if (scenario.at(-1) === 200) {
+      assert.equal(JSON.parse(result.content[0].text).base64, 'fixture-proof');
+    } else {
+      assert.equal(result.isError, true);
+      assert.equal(result.content[0].text, '[503] fixture-message (errorCode=UNAVAILABLE, requestId=fixture-id-api)');
+    }
+  }
+  assert.equal(statuses.length, 0);
+  api.close();
+  await once(api, 'close');
+
   const call = await request('tools/call', { name: 'account_balance', arguments: {} });
   if (call.error) bail(`tools/call retornou erro de protocolo: ${JSON.stringify(call.error)}`);
   if (call.result?.isError !== true) bail('account_balance com API inalcançável deveria retornar isError=true');
   const text = call.result?.content?.[0]?.text ?? '';
   if (!text.startsWith('[network]')) bail(`erro de rede deveria ser limpo "[network] ...", veio: ${text}`);
 
-  clearTimeout(timer);
   child.kill('SIGTERM');
+  await once(child, 'close');
+  checkRetryLogs(stderr);
+  clearTimeout(timer);
   console.log(`SMOKE OK: ${names.length} tools anotadas (${hostedNames.length} no hospedado), versão ${reported}, erro limpo "${text}"`);
 }
 
