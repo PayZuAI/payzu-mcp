@@ -59,7 +59,7 @@ Point the server at the [sandbox](https://docs.payzu.com.br/docs/pix/ambientes) 
 ```json
 "env": {
   "PAYZU_TOKEN": "<your-sandbox-token>",
-  "PAYZU_API_URL": "https://pix.sandbox.payzu.dev/v1"
+  "PAYZU_API_URL": "https://web.payzu.com.br/api/sandbox/v1"
 }
 ```
 
