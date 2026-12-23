@@ -1,0 +1,24 @@
+{
+  "contract": "https://docs.payzu.com.br/openapi/cambio.json",
+  "docs": "https://docs.payzu.com.br/api/cambio",
+  "tools": {
+    "readApiKey": { "name": "api_key_get", "hint": "read", "title": "Consultar chave de API" },
+    "readBalances": { "name": "balances_get", "hint": "read", "title": "Consultar saldos" },
+    "readDepositInstructions": { "name": "deposit_instructions_get", "hint": "read", "title": "Consultar dados para depósito" },
+    "listActivity": { "name": "activity_list", "hint": "read", "title": "Listar movimentações" },
+    "readActivityItem": { "name": "activity_get", "hint": "read", "title": "Consultar detalhes da movimentação" },
+    "createBuyQuote": { "name": "buys_quote", "hint": "add", "title": "Criar cotação de compra" },
+    "createBuy": { "name": "buys_create", "hint": "change", "title": "Criar compra", "localOnly": true },
+    "readBuy": { "name": "buys_get", "hint": "read", "title": "Consultar detalhes da compra" },
+    "createWithdrawalQuote": { "name": "withdrawals_quote", "hint": "read", "title": "Criar cotação de saque" },
+    "createWithdrawal": { "name": "withdrawals_create", "hint": "change", "title": "Criar saque", "localOnly": true },
+    "readWithdrawal": { "name": "withdrawals_get", "hint": "read", "title": "Consultar detalhes do saque" },
+    "listWallets": { "name": "wallets_list", "hint": "read", "title": "Listar carteiras" },
+    "createWallet": { "name": "wallets_create", "hint": "add", "title": "Criar carteira", "localOnly": true },
+    "readWallet": { "name": "wallets_get", "hint": "read", "title": "Consultar detalhes da carteira" },
+    "renameWallet": { "name": "wallets_rename", "hint": "change", "title": "Renomear carteira" },
+    "deleteWallet": { "name": "wallets_delete", "hint": "change", "title": "Excluir carteira" }
+  },
+  "excluded": {
+  }
+}

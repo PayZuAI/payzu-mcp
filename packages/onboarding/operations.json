@@ -1,0 +1,26 @@
+{
+  "contract": "https://docs.payzu.com.br/openapi/onboarding.yaml",
+  "docs": "https://docs.payzu.com.br/api/onboarding",
+  "tools": {
+    "createProposal": { "name": "proposals_create", "hint": "add" },
+    "listProposals": { "name": "proposals_list", "hint": "read" },
+    "lookupProposal": { "name": "proposals_get", "hint": "read" },
+    "getProposalJourney": { "name": "proposals_journey", "hint": "read" },
+    "listProposalFiles": { "name": "proposals_files", "hint": "read" },
+    "issueProposalLink": { "name": "proposals_issue_link", "hint": "change" },
+    "cancelProposal": { "name": "proposals_cancel", "hint": "change" },
+    "createFaceAuthentication": { "name": "face_authentications_create", "hint": "add" },
+    "listFaceAuthentications": { "name": "face_authentications_list", "hint": "read" },
+    "getFaceAuthentication": { "name": "face_authentications_get", "hint": "read" },
+    "getEmbedSettings": { "name": "embed_settings_get", "hint": "read" },
+    "updateEmbedSettings": { "name": "embed_settings_update", "hint": "change" },
+    "getDomainSettings": { "name": "domain_settings_get", "hint": "read" },
+    "updateDomainSettings": { "name": "domain_settings_update", "hint": "change" },
+    "deleteDomainSettings": { "name": "domain_settings_delete", "hint": "change" }
+  },
+  "excluded": {
+    "O servidor obtém e renova o token sozinho": ["exchangeToken"],
+    "Não traz dado da conta": ["getJwks"],
+    "A consulta pelo corpo devolve o mesmo e não leva CPF na URL": ["getProposal"]
+  }
+}

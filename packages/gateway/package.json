@@ -1,6 +1,6 @@
 {
   "name": "@payzu/mcp-gateway",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "MCP server for the PayZu Gateway API. 63 tools: invoices, payment links, plans, subscriptions, customers, disputes, currencies and webhooks.",
   "type": "module",
   "bin": {
@@ -16,7 +16,7 @@
     "dev": "tsx watch --clear-screen=false src/index.ts",
     "start": "node dist/index.js",
     "test:smoke": "node scripts/smoke.mjs",
-    "sync": "node ../../scripts/sync-contract.mjs gateway"
+    "sync": "node ../../scripts/sync-contract.mjs"
   },
   "keywords": [
     "mcp",

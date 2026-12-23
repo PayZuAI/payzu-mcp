@@ -8,6 +8,9 @@ Model Context Protocol servers for the [PayZu APIs](https://docs.payzu.com.br). 
 |---|---|---|---|---|
 | [`@payzu/mcp-pix`](packages/pix) | PayZu Pix | 50 | `https://mcp.payzu.com.br/mcp` | `npx -y @payzu/mcp-pix` |
 | [`@payzu/mcp-gateway`](packages/gateway) | PayZu Gateway | 63 | `https://mcp.payzu.com.br/gateway/mcp` | `npx -y @payzu/mcp-gateway` |
+| [`@payzu/mcp-exchange`](packages/exchange) | PayZu Câmbio | 16 | `https://mcp.payzu.com.br/exchange/mcp` | `npx -y @payzu/mcp-exchange` |
+| [`@payzu/mcp-hub`](packages/hub) | PayZu Conta Hub | 43 | `https://mcp.payzu.com.br/hub/mcp` | `npx -y @payzu/mcp-hub` |
+| [`@payzu/mcp-onboarding`](packages/onboarding) | PayZu Onboarding | 15 | — | `npx -y @payzu/mcp-onboarding` |
 
 Hosted servers never move money out of the account. The tools that do exist only in the local install.
 
@@ -48,7 +51,7 @@ Restart Claude Desktop. Test by asking _"qual meu saldo PayZu?"_ — Claude will
 
 ## Pix conventions
 
-Each package documents its own rules. Mind the unit: Pix amounts are decimals in BRL, Gateway amounts are integers in cents.
+Each package documents its own rules. Mind the unit: Pix takes decimals in BRL, Gateway and Conta Hub take integers in cents, Câmbio takes integers as strings.
 
 - **Amounts in BRL decimals** (`99.90`, not `9990`). Centavos at input are rejected.
 - **`clientReference` required** on all create operations for idempotency.

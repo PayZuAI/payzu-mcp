@@ -1,0 +1,54 @@
+{
+  "name": "@payzu/mcp-onboarding",
+  "version": "0.1.0",
+  "description": "MCP server for the PayZu Onboarding API: account opening proposals, journey links, documents, face authentication and settings.",
+  "type": "module",
+  "bin": {
+    "payzu-mcp-onboarding": "dist/index.js"
+  },
+  "main": "./dist/index.js",
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc && node ../../scripts/build.mjs src/index.ts",
+    "dev": "tsx watch --clear-screen=false src/index.ts",
+    "start": "node dist/index.js",
+    "test:smoke": "node scripts/smoke.mjs",
+    "sync": "node ../../scripts/sync-contract.mjs"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "payzu",
+    "onboarding",
+    "kyc",
+    "account-opening"
+  ],
+  "homepage": "https://docs.payzu.com.br/docs/onboarding/sobre",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/PayZuAI/payzu-mcp.git",
+    "directory": "packages/onboarding"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.0",
+    "@payzu/onboarding": "^0.3.1",
+    "axios": "^1.23.0",
+    "envalid": "^8.1.1",
+    "google-auth-library": "^10.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.1",
+    "tsx": "^4.21.0",
+    "typescript": "^5.6.3"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
