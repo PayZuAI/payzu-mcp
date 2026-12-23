@@ -59,7 +59,7 @@ function toResult({ data, headers }: AxiosResponse<ArrayBuffer>, uri: string) {
   return typeof body?.fileBase64 === 'string' ? okFile(uri, body.contentType, body.fileBase64) : ok(body);
 }
 
-async function callTool(http: AxiosInstance, tool: ContractTool, args: Args) {
+async function callTool(http: AxiosInstance, server: string, tool: ContractTool, args: Args) {
   const { properties, required = [] } = tool.inputSchema;
   const unknown = Object.keys(args).filter((key) => !Object.hasOwn(properties, key));
   if (unknown.length > 0) throw new Error(`Campos que ${tool.name} não aceita: ${unknown.join(', ')}.`);
@@ -82,7 +82,7 @@ async function callTool(http: AxiosInstance, tool: ContractTool, args: Args) {
       ...(args.idempotency_key !== undefined && { 'Idempotency-Key': String(args.idempotency_key) }),
     },
   });
-  return toResult(response, `payzu:/${url}`);
+  return toResult(response, `${server}:/${url}`);
 }
 
 /** Every operation of a published contract as a tool. `local` adds the ones a shared server must not offer. */
@@ -105,7 +105,7 @@ export function contractServer({ tools, instructions, ...info }: ContractProduct
       const tool = enabled.get(params.name);
       if (!tool) return fail(new Error(`Ferramenta desconhecida: ${params.name}.`));
       try {
-        return await callTool(http, tool, params.arguments ?? {});
+        return await callTool(http, info.name, tool, params.arguments ?? {});
       } catch (error) {
         return fail(error);
       }

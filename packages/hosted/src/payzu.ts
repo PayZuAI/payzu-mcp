@@ -31,7 +31,7 @@ export const payzu: Brand = {
       prefix: '',
       apiUrl: env.PAYZU_PIX_API_URL,
       accountPath: '/user',
-      docs: 'https://docs.payzu.com.br/docs/comece-aqui/mcp',
+      docs: 'https://docs.payzu.com.br/docs/pix/mcp',
       permissions: ['Criar e consultar cobranças Pix', 'Ver saldo, transações e relatórios', 'Acompanhar callbacks e infrações'],
       credential: {
         scheme: 'Bearer',
@@ -48,7 +48,7 @@ export const payzu: Brand = {
       prefix: '/gateway',
       apiUrl: env.PAYZU_GATEWAY_API_URL,
       accountPath: '/v2/account',
-      docs: 'https://docs.payzu.com.br/docs/gateway/sobre',
+      docs: 'https://docs.payzu.com.br/docs/gateway/mcp',
       permissions: [
         'Criar e consultar faturas, links, planos e assinaturas',
         'Cobrar cartões já salvos e enviar faturas aos clientes',
@@ -69,7 +69,7 @@ export const payzu: Brand = {
       prefix: '/exchange',
       apiUrl: env.PAYZU_EXCHANGE_API_URL,
       accountPath: '/v1/api-key',
-      docs: 'https://docs.payzu.com.br/docs/cambio/sobre',
+      docs: 'https://docs.payzu.com.br/docs/cambio/mcp',
       permissions: [
         'Ver saldos, movimentações e dados para depósito',
         'Cotar compras e saques de USDT',
@@ -90,7 +90,7 @@ export const payzu: Brand = {
       prefix: '/hub',
       apiUrl: env.PAYZU_HUB_API_URL,
       accountPath: '/transactions/account',
-      docs: 'https://docs.payzu.com.br/docs/conta-hub/sobre',
+      docs: 'https://docs.payzu.com.br/docs/conta-hub/mcp',
       permissions: [
         'Criar, consultar e cancelar cobranças Pix',
         'Ver saldo, extrato, saques, depósitos e transferências',

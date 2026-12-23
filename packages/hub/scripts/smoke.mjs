@@ -9,6 +9,6 @@ await smokeContract({
     const receipt = await call('charges_receipt', { paymentId: 'pay_1' }, {
       body: JSON.stringify({ filename: 'comprovante.pdf', contentType: 'application/pdf', fileBase64: btoa('%PDF') }),
     });
-    assert.deepEqual(receipt.content.resource, { uri: 'payzu://transactions/payment/pay_1/receipt', mimeType: 'application/pdf', blob: btoa('%PDF') });
+    assert.deepEqual(receipt.content.resource, { uri: 'payzu-mcp-hub://transactions/payment/pay_1/receipt', mimeType: 'application/pdf', blob: btoa('%PDF') });
   },
 });
