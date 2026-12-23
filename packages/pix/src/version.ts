@@ -1,5 +1,3 @@
-import { createRequire } from 'node:module';
+import { version } from '../package.json';
 
-const require = createRequire(import.meta.url);
-
-export const VERSION: string = require('../package.json').version;
+export const VERSION: string = version;

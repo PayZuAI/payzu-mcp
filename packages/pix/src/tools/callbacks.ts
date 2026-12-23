@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { AxiosInstance } from 'axios';
-import { ok, fail, docBase, toQuery, SECRET_ONCE, ADDITIVE, DESTRUCTIVE, READ_ONLY } from '../utils.js';
+import { ok, fail, toQuery, ADDITIVE, DESTRUCTIVE, READ_ONLY } from '@payzu/mcp-core/results.js';
+import { docBase, SECRET_ONCE } from '../docs.js';
 import { Limit, Page, SortDirection, TxStatus, TxType, WebhookEvent } from '../schemas.js';
 
 const RESEND_LIMIT = 'Limite: 5 pedidos de reenvio por minuto por conta, somando todas as rotas de reenvio.';

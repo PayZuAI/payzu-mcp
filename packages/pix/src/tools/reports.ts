@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { AxiosInstance } from 'axios';
-import { ok, fail, docBase, toQuery, ADDITIVE, READ_ONLY } from '../utils.js';
+import { ok, fail, toQuery, ADDITIVE, READ_ONLY } from '@payzu/mcp-core/results.js';
+import { docBase } from '../docs.js';
 import { Document, Limit, Page, SortDirection, TxStatus, TxType, VirtualAccount } from '../schemas.js';
 
 const ReportStatus = z.enum(['PENDING', 'RUNNING', 'COMPLETED', 'FAILED']);

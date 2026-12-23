@@ -146,7 +146,7 @@ Each tool description links to the corresponding endpoint page in [docs.payzu.co
 - `infractions_list_defenses` — GET /user/infractions/{id}/defenses
 - `infractions_get_defense` — GET /user/infractions/{id}/defenses/{defenseId}
 
-¹ Disabled on the hosted server, for the reason above: they answer that the operation is not available there. They work in the local install.
+¹ Not registered on the hosted server, for the reason above. They work in the local install.
 
 ## Conventions enforced
 

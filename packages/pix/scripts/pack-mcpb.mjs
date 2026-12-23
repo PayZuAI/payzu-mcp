@@ -25,8 +25,6 @@ const { outputFiles } = await build({
   platform: 'node',
   target: 'node20',
   format: 'cjs',
-  define: { 'import.meta.url': '__IMU' },
-  banner: { js: 'const __IMU = require("node:url").pathToFileURL(__filename).href;' },
 });
 
 const archive = zipSync(

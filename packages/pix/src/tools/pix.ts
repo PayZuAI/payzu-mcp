@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { AxiosInstance } from 'axios';
-import { ok, okImage, fail, docBase, toQuery, ADDITIVE, READ_ONLY } from '../utils.js';
+import { ok, okImage, fail, toQuery, ADDITIVE, READ_ONLY } from '@payzu/mcp-core/results.js';
+import { docBase } from '../docs.js';
 import { CallbackUrl, Document, VirtualAccount } from '../schemas.js';
 
 const Amount = z

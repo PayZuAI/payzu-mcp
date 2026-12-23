@@ -12,11 +12,52 @@ importers:
 
   .:
     devDependencies:
+      esbuild:
+        specifier: ^0.28.0
+        version: 0.28.2
       typescript:
         specifier: ^5.6.3
         version: 5.9.3
 
-  packages/pix:
+  packages/core:
+    dependencies:
+      '@modelcontextprotocol/sdk':
+        specifier: ^1.32.0
+        version: 1.32.0(zod@4.6.7)
+      axios:
+        specifier: ^1.23.0
+        version: 1.23.0
+    devDependencies:
+      '@types/node':
+        specifier: ^24.10.1
+        version: 24.12.4
+      typescript:
+        specifier: ^5.6.3
+        version: 5.9.3
+
+  packages/gateway:
+    dependencies:
+      '@modelcontextprotocol/sdk':
+        specifier: ^1.32.0
+        version: 1.32.0(zod@4.6.7)
+      axios:
+        specifier: ^1.23.0
+        version: 1.23.0
+      envalid:
+        specifier: ^8.1.1
+        version: 8.1.1
+    devDependencies:
+      '@types/node':
+        specifier: ^24.10.1
+        version: 24.12.4
+      tsx:
+        specifier: ^4.21.0
+        version: 4.22.3
+      typescript:
+        specifier: ^5.6.3
+        version: 5.9.3
+
+  packages/hosted:
     dependencies:
       '@modelcontextprotocol/sdk':
         specifier: ^1.32.0
@@ -37,6 +78,31 @@ importers:
       '@types/express':
         specifier: ^4.17.23
         version: 4.17.25
+      '@types/node':
+        specifier: ^24.10.1
+        version: 24.12.4
+      tsx:
+        specifier: ^4.21.0
+        version: 4.22.3
+      typescript:
+        specifier: ^5.6.3
+        version: 5.9.3
+
+  packages/pix:
+    dependencies:
+      '@modelcontextprotocol/sdk':
+        specifier: ^1.32.0
+        version: 1.32.0(zod@4.6.7)
+      axios:
+        specifier: ^1.23.0
+        version: 1.23.0
+      envalid:
+        specifier: ^8.1.1
+        version: 8.1.1
+      zod:
+        specifier: ^4.6.6
+        version: 4.6.7
+    devDependencies:
       '@types/node':
         specifier: ^24.10.1
         version: 24.12.4

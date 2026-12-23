@@ -2,14 +2,16 @@
   "name": "payzu-mcp-monorepo",
   "private": true,
   "version": "0.0.0",
-  "description": "PayZu MCP servers monorepo (Pix Processamento)",
+  "description": "PayZu MCP servers monorepo",
   "scripts": {
     "build": "pnpm -r build",
-    "test": "pnpm -r test",
+    "test": "pnpm -r test:smoke",
     "lint": "pnpm -r lint",
-    "release": "pnpm -r --filter='./packages/*' publish --access=public"
+    "release": "pnpm -r --filter='./packages/*' publish --access=public",
+    "sync": "pnpm -r sync"
   },
   "devDependencies": {
+    "esbuild": "^0.28.0",
     "typescript": "^5.6.3"
   },
   "packageManager": "pnpm@9.12.3",

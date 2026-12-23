@@ -11,7 +11,6 @@ const pkg = require('../package.json');
 const ANTHROPIC_OPENAI_TOOL_NAME = /^[a-zA-Z0-9_-]{1,64}$/;
 const GEMINI_TOOL_NAME = /^[a-zA-Z_][a-zA-Z0-9_.-]{0,63}$/;
 const TIMEOUT_MS = 21000; // Includes up to 5.75s of retry backoff.
-const HOSTED_PORT = 18765;
 
 const active = { children: [] };
 
@@ -80,8 +79,6 @@ const PATH_IDS = ['id', 'transactionId', 'webhookId', 'callbackId', 'defenseId']
 
 const FORGED_IDS = ['../../refund/fixture?x=', '../../../refund/fixture', '..', 'fixture#', 'fixture%2F..', 'fixture\\..'];
 
-const CASH_OUT_TOOLS = ['withdraw_create', 'withdraw_by_qr', 'internal_transfer_create', 'refund_create'];
-
 function bail(message) {
   console.error(`SMOKE FALHOU: ${message}`);
   active.children.forEach((child) => child.kill('SIGKILL'));
@@ -137,39 +134,6 @@ function createClient(apiUrl) {
   }
 
   return { child, request, notify };
-}
-
-async function waitForHealth(url, attemptsLeft = 50) {
-  const healthy = await fetch(url).then((res) => res.ok, () => false);
-  if (healthy) return;
-  if (attemptsLeft === 0) bail(`servidor hospedado não respondeu em ${url}`);
-  await new Promise((resolve) => setTimeout(resolve, 100));
-  await waitForHealth(url, attemptsLeft - 1);
-}
-
-async function listHostedTools() {
-  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => key !== 'MCP_ENABLE_CASHOUT'));
-  const child = spawn(process.execPath, ['dist/remote.js'], {
-    env: { ...env, PORT: String(HOSTED_PORT), MCP_TOKEN_KEY: '00'.repeat(32), PAYZU_API_URL: 'http://127.0.0.1:9' },
-    stdio: ['ignore', 'ignore', 'inherit'],
-  });
-  active.children.push(child);
-  const base = `http://127.0.0.1:${HOSTED_PORT}`;
-  await waitForHealth(`${base}/healthz`);
-  const res = await fetch(`${base}/mcp`, {
-    method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      accept: 'application/json, text/event-stream',
-      authorization: 'Bearer smoke-token',
-    },
-    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} }),
-  });
-  const body = await res.text();
-  child.kill('SIGTERM');
-  const data = body.split('\n').find((line) => line.startsWith('data: '));
-  if (!data) bail(`tools/list do hospedado sem resposta: ${body}`);
-  return JSON.parse(data.slice('data: '.length)).result.tools.map((tool) => tool.name);
 }
 
 function hasExpectedHints(tool) {
@@ -260,14 +224,6 @@ async function main() {
   const misannotated = tools.filter((tool) => !hasExpectedHints(tool)).map((tool) => tool.name);
   if (misannotated.length > 0) bail(`tools sem title ou com anotação diferente da esperada: ${misannotated.join(', ')}`);
 
-  const hostedNames = await listHostedTools();
-  const expectedHosted = EXPECTED_TOOLS.filter((name) => !CASH_OUT_TOOLS.includes(name));
-  const hostedMissing = expectedHosted.filter((name) => !hostedNames.includes(name));
-  const hostedExtra = hostedNames.filter((name) => !expectedHosted.includes(name));
-  if (hostedMissing.length > 0 || hostedExtra.length > 0) {
-    bail(`divergência no hospedado. faltando: [${hostedMissing.join(', ')}] extras: [${hostedExtra.join(', ')}]`);
-  }
-
   for (const scenario of proofCases) {
     const { result } = await request('tools/call', { name: 'pix_proof', arguments: { id: 'fixture-id' } });
     if (scenario.at(-1) === 200) {
@@ -303,7 +259,7 @@ async function main() {
   await once(child, 'close');
   checkRetryLogs(stderr);
   clearTimeout(timer);
-  console.log(`SMOKE OK: ${names.length} tools anotadas (${hostedNames.length} no hospedado), versão ${reported}, erro limpo "${text}"`);
+  console.log(`SMOKE OK: ${names.length} tools anotadas, versão ${reported}, erro limpo "${text}"`);
 }
 
 main().catch((err) => bail(err instanceof Error ? err.message : String(err)));

@@ -9,16 +9,13 @@
   "main": "./dist/index.js",
   "files": [
     "dist",
-    "assets",
     "README.md"
   ],
   "scripts": {
-    "build": "tsc",
+    "build": "tsc && node ../../scripts/build.mjs src/index.ts",
     "dev": "tsx watch --clear-screen=false src/index.ts",
     "start": "node dist/index.js",
-    "test:smoke": "node scripts/smoke.mjs && node scripts/smoke-oauth.mjs",
-    "dev:remote": "tsx watch --clear-screen=false src/remote.ts",
-    "start:remote": "node dist/remote.js",
+    "test:smoke": "node scripts/smoke.mjs",
     "pack:mcpb": "node scripts/pack-mcpb.mjs"
   },
   "keywords": [
@@ -47,11 +44,9 @@
     "@modelcontextprotocol/sdk": "^1.32.0",
     "axios": "^1.23.0",
     "envalid": "^8.1.1",
-    "express": "^4.22.3",
     "zod": "^4.6.6"
   },
   "devDependencies": {
-    "@types/express": "^4.17.23",
     "@types/node": "^24.10.1",
     "esbuild": "^0.28.0",
     "fflate": "^0.8.3",
