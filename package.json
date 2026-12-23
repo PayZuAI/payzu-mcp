@@ -8,7 +8,7 @@
     "test": "pnpm -r test:smoke",
     "lint": "pnpm -r lint",
     "release": "pnpm -r --filter='./packages/*' publish --access=public",
-    "sync": "node scripts/sync-contract.mjs"
+    "sync": "pnpm -r sync"
   },
   "devDependencies": {
     "esbuild": "^0.28.0",

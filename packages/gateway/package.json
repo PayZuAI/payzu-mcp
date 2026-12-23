@@ -15,7 +15,8 @@
     "build": "tsc && node ../../scripts/build.mjs src/index.ts",
     "dev": "tsx watch --clear-screen=false src/index.ts",
     "start": "node dist/index.js",
-    "test:smoke": "node scripts/smoke.mjs"
+    "test:smoke": "node scripts/smoke.mjs",
+    "sync": "node ../../scripts/sync-contract.mjs gateway"
   },
   "keywords": [
     "mcp",

@@ -74,7 +74,7 @@ Point the server at the [sandbox](https://docs.payzu.com.br/docs/pix/ambientes) 
 pnpm install
 pnpm -r build
 pnpm test
-node scripts/sync-contract.mjs gateway  # rewrites the Gateway tools from the published contract
+pnpm sync  # rewrites the generated tools from the published contracts
 cd packages/pix && PAYZU_TOKEN=xxx node dist/index.js  # stdio mode
 ```
 
