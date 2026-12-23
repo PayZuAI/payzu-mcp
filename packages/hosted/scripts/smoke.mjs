@@ -9,6 +9,7 @@ await smokeHosted({
     PAYZU_GATEWAY_API_URL: api('gateway'),
     PAYZU_EXCHANGE_API_URL: api('exchange'),
     PAYZU_HUB_API_URL: api('hub'),
+    PAYZU_ONBOARDING_API_URL: api('onboarding'),
   }),
   products: [
     {
@@ -32,6 +33,11 @@ await smokeHosted({
       authorization: `Basic ${btoa('fixture-id:fixture-secret')}`,
       permission: 'Ver saldo, extrato, saques, depósitos e transferências',
       localOnly: ['charges_refund', 'deposits_refund', 'withdrawals_create', 'pix_pay_qr', 'transfers_create'],
+    },
+    {
+      key: 'onboarding', prefix: '/onboarding', account: '/v1/settings/embed', probe: 'domain_settings_get', count: 15, ...bearer('onboarding'),
+      permission: 'Criar, consultar e cancelar propostas de abertura de conta',
+      localOnly: [],
     },
   ],
 });

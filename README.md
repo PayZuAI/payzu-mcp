@@ -10,7 +10,7 @@ Model Context Protocol servers for the [PayZu APIs](https://docs.payzu.com.br). 
 | [`@payzu/mcp-gateway`](packages/gateway) | PayZu Gateway | 63 | `https://mcp.payzu.com.br/gateway/mcp` | `npx -y @payzu/mcp-gateway` |
 | [`@payzu/mcp-exchange`](packages/exchange) | PayZu Câmbio | 16 | `https://mcp.payzu.com.br/exchange/mcp` | `npx -y @payzu/mcp-exchange` |
 | [`@payzu/mcp-hub`](packages/hub) | PayZu Conta Hub | 43 | `https://mcp.payzu.com.br/hub/mcp` | `npx -y @payzu/mcp-hub` |
-| [`@payzu/mcp-onboarding`](packages/onboarding) | PayZu Onboarding | 15 | — | `npx -y @payzu/mcp-onboarding` |
+| [`@payzu/mcp-onboarding`](packages/onboarding) | PayZu Onboarding | 15 | `https://mcp.payzu.com.br/onboarding/mcp` | `npx -y @payzu/mcp-onboarding` |
 
 Hosted servers never move money out of the account. The tools that do exist only in the local install.
 

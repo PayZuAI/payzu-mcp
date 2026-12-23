@@ -411,7 +411,7 @@ function checkCredential({ apiUrl, accountPath, credential }: Product, token: st
 }
 
 const REFUSALS: Record<number, string> = {
-  401: 'Credencial inválida ou sem acesso. Confira no painel e tente novamente.',
+  401: 'Credencial inválida ou sem acesso. Confira e tente novamente.',
   403: 'Esta credencial não pode ser usada aqui. Se ela tem lista de IPs permitidos, use a instalação local.',
 };
 const UNREACHABLE = 'Não foi possível validar agora. Tente novamente.';
