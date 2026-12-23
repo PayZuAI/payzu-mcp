@@ -18,11 +18,13 @@ export interface HttpConfig {
 const RETRY_STATUSES = new Set([408, 429, 500, 502, 503, 504]);
 const RETRY_METHODS = new Set(['get', 'head', 'options']);
 const MAX_RETRIES = 3;
+const API_PATH = /^(?:\/[\w-]+)+$/;
 
 // Only these templates may reach stderr, even if a new tool embeds data in its URL.
 const READ_ROUTES = [
   '/pix', '/pix/key', '/pix/qr-code/:id', '/proof/:id', '/withdraw', '/withdraw/proof/:id',
-  '/internal-transfer', '/user', '/user/balance', '/user/summary', '/user/webhooks/sent/quantity',
+  '/internal-transfer', '/user', '/user/balance', '/user/summary', '/user/pix-keys',
+  '/user/whitelist/cnpj', '/user/whitelist/pix-key', '/user/webhooks/sent/quantity',
   '/user/webhooks/:id/sent/:callbackId', '/user/infractions/:id/defenses', '/user/infractions/:id/defenses/:defenseId',
   ...['transactions', 'report', 'callbacks', 'bank-statements', 'deposit-pending', 'webhooks', 'infractions']
     .flatMap((name) => [`/user/${name}`, `/user/${name}/:id`]),
@@ -54,7 +56,13 @@ export function createHttp({ token, baseUrl }: HttpConfig): AxiosInstance {
     },
   });
 
-  http.interceptors.request.use((cfg) => Object.assign(cfg, { __startedAt: performance.now() }));
+  http.interceptors.request.use((cfg) => {
+    // An id with "../" or "?" would reach a different route from the one the user approved.
+    if (!API_PATH.test(cfg.url ?? '')) {
+      throw new Error('Identificador inválido: use só letras, números, hífen e sublinhado.');
+    }
+    return Object.assign(cfg, { __startedAt: performance.now() });
+  });
   http.interceptors.response.use(undefined, async (err: AxiosError<PayzuError>) => {
     const cfg = err.config as RetryConfig | undefined;
     if (!cfg || cfg.__retrying) throw err;

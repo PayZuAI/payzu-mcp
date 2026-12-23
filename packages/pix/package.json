@@ -1,7 +1,7 @@
 {
   "name": "@payzu/mcp-pix",
-  "version": "0.9.5",
-  "description": "MCP server for PayZu Pix Processamento API. 47 tools: Pix charges, withdrawals, refunds, transfers, reports, webhooks, callbacks, MED infractions. Works with Antigravity, Claude Code, Claude Desktop, Cursor, Windsurf.",
+  "version": "0.10.0",
+  "description": "MCP server for PayZu Pix Processamento API. 50 tools: Pix charges, withdrawals, refunds, transfers, reports, webhooks, callbacks, MED infractions. Works with Antigravity, Claude Code, Claude Desktop, Cursor, Windsurf.",
   "type": "module",
   "bin": {
     "payzu-mcp-pix": "dist/index.js"
@@ -16,7 +16,7 @@
     "build": "tsc",
     "dev": "tsx watch --clear-screen=false src/index.ts",
     "start": "node dist/index.js",
-    "test:smoke": "node scripts/smoke.mjs",
+    "test:smoke": "node scripts/smoke.mjs && node scripts/smoke-oauth.mjs",
     "dev:remote": "tsx watch --clear-screen=false src/remote.ts",
     "start:remote": "node dist/remote.js",
     "pack:mcpb": "node scripts/pack-mcpb.mjs"
@@ -45,18 +45,18 @@
   "license": "MIT",
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.0",
-    "axios": "^1.20.0",
+    "axios": "^1.23.0",
     "envalid": "^8.1.1",
-    "zod": "^4.6.6",
-    "express": "^4.22.3"
+    "express": "^4.22.3",
+    "zod": "^4.6.6"
   },
   "devDependencies": {
+    "@types/express": "^4.17.23",
+    "@types/node": "^24.10.1",
     "esbuild": "^0.28.0",
     "fflate": "^0.8.3",
-    "@types/node": "^24.10.1",
     "tsx": "^4.21.0",
-    "typescript": "^5.6.3",
-    "@types/express": "^4.17.23"
+    "typescript": "^5.6.3"
   },
   "engines": {
     "node": ">=20"
