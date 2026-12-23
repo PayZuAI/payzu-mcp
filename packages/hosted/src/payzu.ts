@@ -2,6 +2,7 @@ import { cleanEnv, url } from 'envalid';
 import { createExchangeServer } from '@payzu/mcp-exchange/server.js';
 import { createGatewayServer } from '@payzu/mcp-gateway/server.js';
 import { createHubServer } from '@payzu/mcp-hub/server.js';
+import { createOnboardingServer } from '@payzu/mcp-onboarding/server.js';
 import { createPixServer } from '@payzu/mcp-pix/server.js';
 import type { Brand } from './brand.js';
 
@@ -11,6 +12,7 @@ const env = cleanEnv(process.env, {
   PAYZU_GATEWAY_API_URL: url({ default: 'https://api.payzu.io' }),
   PAYZU_EXCHANGE_API_URL: url({ default: 'https://api.exchange.payzu.com.br' }),
   PAYZU_HUB_API_URL: url({ default: 'https://api.hub.payzu.com.br/api/v1' }),
+  PAYZU_ONBOARDING_API_URL: url({ default: 'https://api.abrirconta.payzu.com.br' }),
 });
 
 export const payzu: Brand = {
@@ -104,6 +106,27 @@ export const payzu: Brand = {
         helpUrl: 'https://docs.payzu.com.br/docs/conta-hub/autenticacao',
       },
       createServer: createHubServer,
+    },
+    {
+      key: 'onboarding',
+      title: 'PayZu Onboarding',
+      prefix: '/onboarding',
+      apiUrl: env.PAYZU_ONBOARDING_API_URL,
+      accountPath: '/v1/settings/embed',
+      docs: 'https://docs.payzu.com.br/docs/onboarding/mcp',
+      permissions: [
+        'Criar, consultar e cancelar propostas de abertura de conta',
+        'Ver os documentos enviados e iniciar autenticações faciais',
+        'Alterar o domínio próprio e as páginas autorizadas',
+      ],
+      credential: {
+        scheme: 'Bearer',
+        fields: [{ name: 'token', label: 'Chave de API' }],
+        url: 'https://docs.payzu.com.br/docs/onboarding/mcp#chave-de-api',
+        urlLabel: 'Pedir chave',
+        helpUrl: 'https://docs.payzu.com.br/docs/onboarding/mcp',
+      },
+      createServer: createOnboardingServer,
     },
   ],
 };

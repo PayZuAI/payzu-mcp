@@ -1,6 +1,6 @@
 {
   "name": "@payzu/mcp-onboarding",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "MCP server for the PayZu Onboarding API: account opening proposals, journey links, documents, face authentication and settings.",
   "type": "module",
   "bin": {

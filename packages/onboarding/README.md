@@ -4,7 +4,21 @@ MCP server for the [PayZu Onboarding](https://docs.payzu.com.br/docs/onboarding/
 
 It covers every operation of the public contract that acts on your organization.
 
-## Install
+## Hosted server (no install)
+
+```
+https://mcp.payzu.com.br/onboarding/mcp
+```
+
+Authentication is OAuth: the browser asks for your organization's [API key](https://docs.payzu.com.br/docs/onboarding/mcp#chave-de-api) once, and no credential is stored in your client config.
+
+- **Claude (web, desktop, mobile)** — Settings, Connectors, Add custom connector, paste the URL above.
+- **Claude Code** — `claude mcp add --transport http payzu-onboarding https://mcp.payzu.com.br/onboarding/mcp`
+- **Cursor / Windsurf / VS Code** — add `{"url": "https://mcp.payzu.com.br/onboarding/mcp"}` to your MCP config.
+
+The hosted server has every tool and always runs in production. For the sandbox, use the local install.
+
+## Local install
 
 ```json
 {
@@ -28,13 +42,11 @@ It covers every operation of the public contract that acts on your organization.
 
 ## Google service account
 
-The API identifies your organization by a [Google service account authorized by PayZu](https://docs.payzu.com.br/docs/onboarding/autenticacao), so there is no key to paste. The server gets and renews the token by itself, from the credentials of the machine it runs on:
+In the local install, the API identifies your organization by a [Google service account authorized by PayZu](https://docs.payzu.com.br/docs/onboarding/autenticacao). The server gets and renews the token by itself, from the credentials of the machine it runs on:
 
 - **Your computer**: `gcloud auth application-default login --impersonate-service-account=<account>@<project>.iam.gserviceaccount.com`
 - **Google Cloud**: nothing to configure, it uses the service account of the machine.
 - **Elsewhere**: `GOOGLE_APPLICATION_CREDENTIALS` with the path of the credentials file.
-
-There is no hosted server for this product, because a hosted server cannot run as your service account.
 
 ## Conventions
 
