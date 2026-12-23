@@ -29,7 +29,7 @@ export const Page = z.number().int().min(1).describe('Página, começa em 1.');
 
 export const Limit = z.number().int().min(1).max(100).describe('Itens por página (máx 100).');
 
-export const Document = z.string().regex(/^\d{11,14}$/).describe('CPF (11) ou CNPJ (14), só dígitos.');
+export const Document = z.string().regex(/^(?:\d{11}|[0-9A-Z]{12}\d{2})$/).describe('CPF (11 dígitos) ou CNPJ (14 caracteres, pode ter letras maiúsculas), sem pontuação.');
 
 export const VirtualAccount = z
   .string()

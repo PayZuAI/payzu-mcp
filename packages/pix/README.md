@@ -2,7 +2,7 @@
 
 MCP server for the [PayZu Pix Processamento](https://docs.payzu.com.br/docs/pix/sobre) API. Plugs into Claude, Claude Code, Cursor, VS Code, Antigravity, Windsurf, and any other MCP-compatible AI client to let the assistant call PayZu's Pix API directly with typed tools.
 
-**47 tools** covering every operation of the public Pix API: charges, withdrawals, refunds, internal transfers, account info, reports, webhooks, callbacks and MED infractions. No admin endpoints exposed.
+**50 tools** covering every operation of the public Pix API: charges, withdrawals, refunds, internal transfers, account info, reports, webhooks, callbacks and MED infractions. No admin endpoints exposed.
 
 ## Hosted server (no install)
 
@@ -17,11 +17,11 @@ Authentication is OAuth: the browser asks for your API token once, and no creden
 - **Cursor** — [install](https://cursor.com/en/install-mcp?name=payzu-pix&config=eyJ1cmwiOiJodHRwczovL21jcC5wYXl6dS5jb20uYnIvbWNwIn0=)
 - **VS Code** — [install](https://insiders.vscode.dev/redirect/mcp/install?name=payzu-pix&config=%7B%22type%22%3A%22http%22%2C%22url%22%3A%22https%3A%2F%2Fmcp.payzu.com.br%2Fmcp%22%7D)
 
-The shared hosted server exposes 43 tools and does not move money out of the account. Withdrawals, refunds and internal transfers (marked ¹ below) are not registered there, because a shared server has a single egress IP and that defeats the per-account IP whitelist that protects cash-out. Install locally to use them.
+The shared hosted server exposes 46 tools and does not move money out of the account. Withdrawals, refunds and internal transfers (marked ¹ below) are not registered there, because a shared server has a single egress IP and that defeats the per-account IP whitelist that protects cash-out. Install locally to use them.
 
 Every tool declares a `title` and `readOnlyHint` or `destructiveHint`, so clients can tell reads from writes.
 
-## Local install (all 47 tools)
+## Local install (all 50 tools)
 
 ### Claude Desktop
 
@@ -109,9 +109,12 @@ Each tool description links to the corresponding endpoint page in [docs.payzu.co
 - `internal_transfer_create` — POST /internal-transfer ¹
 - `internal_transfer_get` — GET /internal-transfer
 
-### Account (2)
+### Account (5)
 - `account_profile` — GET /user
 - `account_balance` — GET /user/balance
+- `account_pix_key` — GET /user/pix-keys
+- `account_allowed_cnpjs` — GET /user/whitelist/cnpj
+- `account_allowed_pix_keys` — GET /user/whitelist/pix-key
 
 ### Reports (11)
 - `reports_list_transactions` — GET /user/transactions
@@ -164,7 +167,7 @@ Point the server at the [sandbox](https://docs.payzu.com.br/docs/pix/ambientes) 
 }
 ```
 
-All 47 tools work the same in the sandbox, because the routes are the same as in production.
+All 50 tools work the same in the sandbox, because the routes are the same as in production.
 
 ## Links
 

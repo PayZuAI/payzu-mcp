@@ -34,6 +34,9 @@ const EXPECTED_HINTS = {
   internal_transfer_get: READ_ONLY,
   account_profile: READ_ONLY,
   account_balance: READ_ONLY,
+  account_pix_key: READ_ONLY,
+  account_allowed_cnpjs: READ_ONLY,
+  account_allowed_pix_keys: READ_ONLY,
   reports_list_transactions: READ_ONLY,
   reports_get_transaction: READ_ONLY,
   reports_create_csv: ADDITIVE,
@@ -72,6 +75,10 @@ const EXPECTED_HINTS = {
 const EXPECTED_TOOLS = Object.keys(EXPECTED_HINTS);
 
 const RETIRED_TOOLS = ['account_pix_keys'];
+
+const PATH_IDS = ['id', 'transactionId', 'webhookId', 'callbackId', 'defenseId'];
+
+const FORGED_IDS = ['../../refund/fixture?x=', '../../../refund/fixture', '..', 'fixture#', 'fixture%2F..', 'fixture\\..'];
 
 const CASH_OUT_TOOLS = ['withdraw_create', 'withdraw_by_qr', 'internal_transfer_create', 'refund_create'];
 
@@ -271,6 +278,18 @@ async function main() {
     }
   }
   assert.equal(statuses.length, 0);
+
+  // Any request that reaches the test API from here on fails the run.
+  const pathTools = tools.filter(({ inputSchema }) => inputSchema.required?.some((key) => PATH_IDS.includes(key)));
+  assert.equal(pathTools.length, 21);
+  for (const { name, inputSchema } of pathTools) {
+    for (const forged of FORGED_IDS) {
+      const args = Object.fromEntries(inputSchema.required.map((key) => [key, PATH_IDS.includes(key) ? forged : 'texto']));
+      const { result } = await request('tools/call', { name, arguments: args });
+      assert.equal(result.isError, true, name);
+      assert.match(result.content[0].text, /^Identificador inválido/, name);
+    }
+  }
   api.close();
   await once(api, 'close');
 

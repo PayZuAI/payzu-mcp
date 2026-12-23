@@ -390,6 +390,14 @@ function sendConsent(res: express.Response, status: number, redirectUri: string 
     .send(html);
 }
 
+function checkPayzuToken(config: OauthConfig, token: string): Promise<number> {
+  return axios.get(`${config.apiUrl}/user`, {
+    headers: { Authorization: `Bearer ${token}` },
+    timeout: 10_000,
+    validateStatus: () => true,
+  }).then((res) => res.status);
+}
+
 export function createOauthRouter(config: OauthConfig): express.Router {
   const router = express.Router();
 
@@ -488,12 +496,7 @@ export function createOauthRouter(config: OauthConfig): express.Router {
       }, client.name, message));
     };
     try {
-      const check = await axios.get(`${config.apiUrl}/user`, {
-        headers: { Authorization: `Bearer ${token.trim()}` },
-        timeout: 10_000,
-        validateStatus: () => true,
-      });
-      if (check.status !== 200) {
+      if (await checkPayzuToken(config, token.trim()) !== 200) {
         rerender('Token inválido ou sem acesso. Confira no painel e tente novamente.');
         return;
       }
@@ -515,7 +518,7 @@ export function createOauthRouter(config: OauthConfig): express.Router {
     res.redirect(302, target.toString());
   });
 
-  router.post('/token', express.urlencoded({ extended: false }), (req, res) => {
+  router.post('/token', express.urlencoded({ extended: false }), async (req, res) => {
     const { grant_type } = req.body as Record<string, string | undefined>;
 
     if (grant_type === 'authorization_code') {
@@ -552,6 +555,11 @@ export function createOauthRouter(config: OauthConfig): express.Router {
       const payload = unseal(config.tokenKey, refresh_token.slice(REFRESH_PREFIX.length));
       if (!payload || payload.kind !== 'refresh' || typeof payload.exp !== 'number' || Date.now() > payload.exp) {
         oauthError(res, 400, 'invalid_grant', 'Expired or invalid refresh token');
+        return;
+      }
+      // Only a rejected token ends the connection; an unreachable API must not.
+      if (await checkPayzuToken(config, String(payload.token)).catch(() => undefined) === 401) {
+        oauthError(res, 400, 'invalid_grant', 'The PayZu token was replaced. Connect the account again.');
         return;
       }
       res.json(issueTokens(config, String(payload.token)));

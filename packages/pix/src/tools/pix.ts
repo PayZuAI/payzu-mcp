@@ -27,7 +27,7 @@ export function registerPixTools(server: McpServer, http: AxiosInstance) {
           .regex(/^[a-zA-Z À-ÿ]+$/)
           .optional()
           .describe('Nome completo do pagador, só letras e espaços.'),
-        generatedDocument: Document.optional().describe('CPF (11) ou CNPJ (14) do pagador, só dígitos e com dígito verificador válido.'),
+        generatedDocument: Document.optional().describe('CPF (11 dígitos) ou CNPJ (14 caracteres, pode ter letras maiúsculas) do pagador, sem pontuação e com dígito verificador válido.'),
         generatedEmail: z.string().email().optional().describe('E-mail do pagador.'),
         expiresIn: z.number().int().positive().max(172000).optional().describe('Segundos até o QR Code expirar (máx 172000).'),
         virtualAccount: VirtualAccount.optional(),

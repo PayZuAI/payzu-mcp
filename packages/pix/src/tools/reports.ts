@@ -212,7 +212,7 @@ export function registerReportsTools(server: McpServer, http: AxiosInstance) {
       description: `Depósitos que chegaram mas ainda não foram conciliados com uma cobrança. É onde se procura o Pix que o cliente diz ter pago e não apareceu. Doc: ${docBase}/get-user-deposit-pending`,
       inputSchema: {
         status: z.array(DepositPendingStatus).optional(),
-        document: Document.optional().describe('CPF (11) ou CNPJ (14) do pagador, só dígitos.'),
+        document: Document.optional(),
         name: z.string().optional().describe('Nome do pagador ou do recebedor.'),
         endToEndId: z.string().optional(),
         amountMin: z.number().min(0.01).optional(),
