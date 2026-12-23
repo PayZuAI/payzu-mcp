@@ -68,7 +68,7 @@ claude mcp add payzu-pix --env PAYZU_TOKEN=<your-token> -- npx -y @payzu/mcp-pix
 | Env var | Required | Default | Description |
 |---|---|---|---|
 | `PAYZU_TOKEN` | yes | — | Bearer token from the [dashboard](https://web.payzu.com.br/developers/credentials) |
-| `PAYZU_API_URL` | no | `https://api.pix.payzu.com.br/v1` | Set `https://web.payzu.com.br/api/sandbox/v1` to use the [sandbox](https://docs.payzu.com.br/docs/pix/ambientes) |
+| `PAYZU_API_URL` | no | `https://api.pix.payzu.com.br/v1` | Set `https://api.pix.sandbox.payzu.dev/v1` to use the [sandbox](https://docs.payzu.com.br/docs/pix/ambientes) |
 
 ## Revoking access
 
@@ -160,7 +160,7 @@ Point the server at the [sandbox](https://docs.payzu.com.br/docs/pix/ambientes) 
 ```json
 "env": {
   "PAYZU_TOKEN": "<your-sandbox-token>",
-  "PAYZU_API_URL": "https://web.payzu.com.br/api/sandbox/v1"
+  "PAYZU_API_URL": "https://api.pix.sandbox.payzu.dev/v1"
 }
 ```
 
