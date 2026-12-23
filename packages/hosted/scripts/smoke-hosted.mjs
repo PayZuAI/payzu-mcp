@@ -43,9 +43,12 @@ async function checkMetadata(product) {
   assert.deepEqual([resource.resource, resource.authorization_servers], [BASE + prefix, [BASE + prefix]]);
   const metadata = await json(`/.well-known/oauth-authorization-server${prefix}`);
   assert.deepEqual([metadata.issuer, metadata.token_endpoint], [BASE + prefix, `${BASE}${prefix}/token`]);
-  const anonymous = await mcp(product, undefined, 'tools/list');
-  assert.equal(anonymous.status, 401);
-  assert.equal(anonymous.headers.get('www-authenticate'), `Bearer resource_metadata="${BASE}/.well-known/oauth-protected-resource${prefix}"`);
+  const [scheme] = product.authorization.split(' ');
+  for (const sent of [undefined, scheme, `${scheme} a b`]) {
+    const refused = await mcp(product, sent, 'tools/list');
+    assert.equal(refused.status, 401, sent);
+    assert.equal(refused.headers.get('www-authenticate'), `Bearer resource_metadata="${BASE}/.well-known/oauth-protected-resource${prefix}"`);
+  }
 }
 
 async function checkConsentPage({ key, prefix, fields }, products, request) {
@@ -160,7 +163,8 @@ export async function smokeHosted({ env, products }) {
       }
     }
     for (const image of ['icon.png', 'brand/logo.png', 'brand/logo-dark.png', 'brand/bg.jpg', 'brand/bg-dark.jpg']) {
-      assert.equal((await fetch(`${BASE}/${image}`)).status, 200, image);
+      const { status, headers } = await fetch(`${BASE}/${image}`);
+      assert.deepEqual([status, headers.get('content-type')], [200, image.endsWith('jpg') ? 'image/jpeg' : 'image/png'], image);
     }
     console.log(`SMOKE OK: hospedado com ${products.map(({ key, count }) => `${key} (${count})`).join(', ')}`);
   } finally {

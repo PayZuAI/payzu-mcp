@@ -46,8 +46,8 @@ function belongsTo(product: Product, payload: Record<string, unknown>): boolean 
 /** Authorization header for the API, from a connection sealed here or from the credential sent as is. */
 export function resolveAuthorization({ tokenKey, product }: OauthConfig, header = ''): string | undefined {
   const { scheme } = product.credential;
-  const [, sent, value] = header.match(/^(Bearer|Basic)\s+(.+)$/i) ?? [];
-  if (!value) return undefined;
+  const [sent, value, extra] = header.split(/ +/);
+  if (!value || extra) return undefined;
   if (!value.startsWith(ACCESS_PREFIX)) return sent.toLowerCase() === scheme.toLowerCase() ? `${scheme} ${value}` : undefined;
   const payload = unseal(tokenKey, value.slice(ACCESS_PREFIX.length));
   if (!payload || payload.kind !== 'access' || typeof payload.token !== 'string' || !belongsTo(product, payload)) return undefined;

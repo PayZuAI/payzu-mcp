@@ -1,16 +1,12 @@
-import { join } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { extname, join } from 'node:path';
 import express from 'express';
 import { cleanEnv, port, str } from 'envalid';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import type { Brand } from './brand.js';
 import { createOauthRouter, resolveAuthorization, type OauthConfig } from './oauth.js';
 
-const BRAND_ASSETS: Record<string, { file: string; type: string }> = {
-  'logo.png': { file: 'brand-logo.png', type: 'png' },
-  'logo-dark.png': { file: 'brand-logo-dark.png', type: 'png' },
-  'bg.jpg': { file: 'brand-bg.jpg', type: 'jpg' },
-  'bg-dark.jpg': { file: 'brand-bg-dark.jpg', type: 'jpg' },
-};
+const BRAND_IMAGES = ['logo.png', 'logo-dark.png', 'bg.jpg', 'bg-dark.jpg'];
 
 async function handleMcp(config: OauthConfig, req: express.Request, res: express.Response) {
   const { brand, product } = config;
@@ -72,6 +68,9 @@ export function startServer(brand: Brand, assetsDir: string) {
     throw new Error('MCP_TOKEN_KEY must be 32 bytes hex-encoded');
   }
 
+  const icon = readFileSync(join(assetsDir, 'icon.png'));
+  const images = new Map(BRAND_IMAGES.map((name) => [name, readFileSync(join(assetsDir, `brand-${name}`))]));
+
   const app = express();
   app.disable('x-powered-by');
 
@@ -91,16 +90,16 @@ export function startServer(brand: Brand, assetsDir: string) {
   });
 
   app.get(['/favicon.ico', '/favicon.png', '/icon.png', '/apple-touch-icon.png'], (_req, res) => {
-    res.type('png').sendFile(join(assetsDir, 'icon.png'));
+    res.type('png').send(icon);
   });
 
   app.get('/brand/:name', (req, res) => {
-    const asset = BRAND_ASSETS[req.params.name];
-    if (!asset) {
+    const image = images.get(req.params.name);
+    if (!image) {
       res.status(404).end();
       return;
     }
-    res.type(asset.type).set('Cache-Control', 'public, max-age=86400').sendFile(join(assetsDir, asset.file));
+    res.type(extname(req.params.name)).set('Cache-Control', 'public, max-age=86400').send(image);
   });
 
   app.get('/', (_req, res) => {
