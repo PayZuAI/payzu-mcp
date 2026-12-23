@@ -30,10 +30,8 @@ function resolve(node, seen = []) {
     const target = node.$ref.split('/').slice(1).reduce((value, key) => value[key], contract);
     return resolve(target, [...seen, node.$ref]);
   }
-  // `format` already says it: the generated date pattern alone has 300 characters.
-  const redundant = (key) => key === 'pattern' && typeof node.format === 'string' && typeof node.pattern === 'string';
   return Object.fromEntries(Object.entries(node)
-    .filter(([key, value]) => !DROPPED.has(key) && !redundant(key) && Math.abs(value) !== UNBOUNDED)
+    .filter(([key, value]) => !DROPPED.has(key) && Math.abs(value) !== UNBOUNDED)
     .map(([key, value]) => [key, resolve(value, seen)]));
 }
 
