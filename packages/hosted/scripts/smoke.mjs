@@ -93,6 +93,10 @@ async function connect({ key, prefix, account }) {
   assert.deepEqual(PRODUCTS.filter(({ permission }) => html.includes(permission)).map((product) => product.key), [key], 'permissões de outro produto');
 
   const consent = { ...request, token: `fixture-${key}` };
+  const repeated = [['client_id', client.client_id], ['client_id', client.client_id], ['code', 'a'], ['code', 'b'], ['grant_type', 'authorization_code']];
+  for (const path of ['authorize', 'token']) {
+    assert.equal((await form(`${prefix}/${path}`, repeated)).status, 400, `campo repetido em ${path}`);
+  }
   upstream.status = 401;
   assert.equal((await form(`${prefix}/authorize`, consent)).status, 401, 'credencial recusada não pode autorizar');
   upstream.status = 200;

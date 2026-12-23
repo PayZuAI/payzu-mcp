@@ -71,6 +71,12 @@ function parseRedirectUri(value: unknown): URL | undefined {
   return undefined;
 }
 
+type Fields = Record<string, string | undefined>;
+
+/** A repeated field arrives as a list, which OAuth forbids: it counts as absent. */
+const textFields = (fields: Record<string, unknown>): Fields =>
+  Object.fromEntries(Object.entries(fields).filter(([, value]) => typeof value === 'string')) as Fields;
+
 function escapeHtml(value: string): string {
   return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
@@ -470,7 +476,7 @@ export function createOauthRouter(config: OauthConfig): express.Router {
   }
 
   router.get(`${prefix}/authorize`, (req, res) => {
-    const { client_id, redirect_uri, state, code_challenge, code_challenge_method, response_type } = req.query as Record<string, string | undefined>;
+    const { client_id, redirect_uri, state, code_challenge, code_challenge_method, response_type } = textFields(req.query);
     const client = validateClient(client_id, redirect_uri);
     if (!client) {
       res.status(400).send('Requisição de autorização inválida.');
@@ -489,7 +495,7 @@ export function createOauthRouter(config: OauthConfig): express.Router {
   });
 
   router.post(`${prefix}/authorize`, express.urlencoded({ extended: false }), async (req, res) => {
-    const { client_id, redirect_uri, state, code_challenge, token } = req.body as Record<string, string | undefined>;
+    const { client_id, redirect_uri, state, code_challenge, token } = textFields(req.body);
     const client = validateClient(client_id, redirect_uri);
     if (!client || !code_challenge || !token) {
       res.status(400).send('Requisição de autorização inválida.');
@@ -527,10 +533,10 @@ export function createOauthRouter(config: OauthConfig): express.Router {
   });
 
   router.post(`${prefix}/token`, express.urlencoded({ extended: false }), async (req, res) => {
-    const { grant_type } = req.body as Record<string, string | undefined>;
+    const fields = textFields(req.body);
 
-    if (grant_type === 'authorization_code') {
-      const { code, code_verifier, client_id, redirect_uri } = req.body as Record<string, string | undefined>;
+    if (fields.grant_type === 'authorization_code') {
+      const { code, code_verifier, client_id, redirect_uri } = fields;
       if (!code?.startsWith(CODE_PREFIX) || !code_verifier || !redirect_uri) {
         oauthError(res, 400, 'invalid_grant', 'Malformed authorization code');
         return;
@@ -554,8 +560,8 @@ export function createOauthRouter(config: OauthConfig): express.Router {
       return;
     }
 
-    if (grant_type === 'refresh_token') {
-      const { refresh_token } = req.body as Record<string, string | undefined>;
+    if (fields.grant_type === 'refresh_token') {
+      const { refresh_token } = fields;
       if (!refresh_token?.startsWith(REFRESH_PREFIX)) {
         oauthError(res, 400, 'invalid_grant', 'Malformed refresh token');
         return;
