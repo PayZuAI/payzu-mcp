@@ -18,7 +18,9 @@
     "paths": {
       "@payzu/mcp-core/*": ["./packages/core/src/*"],
       "@payzu/mcp-pix/*": ["./packages/pix/src/*"],
-      "@payzu/mcp-gateway/*": ["./packages/gateway/src/*"]
+      "@payzu/mcp-gateway/*": ["./packages/gateway/src/*"],
+      "@payzu/mcp-exchange/*": ["./packages/exchange/src/*"],
+      "@payzu/mcp-hub/*": ["./packages/hub/src/*"]
     }
   }
 }

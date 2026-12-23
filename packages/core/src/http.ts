@@ -1,24 +1,33 @@
 import { randomUUID } from 'node:crypto';
 import axios, { AxiosError, AxiosInstance, InternalAxiosRequestConfig } from 'axios';
 
-export interface PayzuError {
-  statusCode: number;
-  error: string;
-  message: string;
+/** Every field the products use to describe a refusal; each API sends its own subset. */
+interface ApiError {
+  message?: string;
+  detail?: string;
+  title?: string;
   errorCode?: string;
   code?: string;
   requestId?: string;
+  currentVersion?: number;
   details?: unknown;
+  errors?: unknown;
 }
 
-export interface HttpConfig {
-  product: string;
-  version: string;
-  token: string;
+export interface Connection {
+  /** The whole Authorization header, or the function that renews it. */
+  authorization: string | (() => Promise<string>);
   baseUrl: string;
+}
+
+export interface HttpConfig extends Connection {
+  name: string;
+  version: string;
   /** Only these templates may reach stderr, so data in a URL never does. */
   readRoutes: readonly string[];
 }
+
+export const basicToken = (id: string, secret: string) => Buffer.from(`${id}:${secret}`).toString('base64');
 
 const RETRY_STATUSES = new Set([408, 429, 500, 502, 503, 504]);
 const RETRY_METHODS = new Set(['get', 'head', 'options']);
@@ -40,28 +49,27 @@ function sleep(ms: number) {
   return new Promise((r) => setTimeout(r, ms));
 }
 
-export function createHttp({ product, version, token, baseUrl, readRoutes }: HttpConfig): AxiosInstance {
+export function createHttp({ name, version, authorization, baseUrl, readRoutes }: HttpConfig): AxiosInstance {
   const routes = readRoutes.map((route) => ({
     route, pattern: new RegExp(`^${route.replace(/:\w+|\{\w+\}/g, '[^/]+')}$`),
   }));
   const http = axios.create({
     baseURL: baseUrl,
     timeout: 30_000,
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-      'User-Agent': `payzu-mcp-${product}/${version}`,
-    },
+    headers: { 'Content-Type': 'application/json', 'User-Agent': `${name}/${version}` },
+    // A list repeats its key, as OpenAPI defaults to; axios would send "status[]=".
+    paramsSerializer: { indexes: null },
   });
 
-  http.interceptors.request.use((cfg) => {
+  http.interceptors.request.use(async (cfg) => {
     // An id with "../" or "?" would reach a different route from the one the user approved.
     if (!API_PATH.test(cfg.url ?? '')) {
       throw new Error('Identificador inválido: use só letras, números, hífen e sublinhado.');
     }
+    cfg.headers.set('Authorization', typeof authorization === 'string' ? authorization : await authorization());
     return Object.assign(cfg, { __startedAt: performance.now() });
   });
-  http.interceptors.response.use(undefined, async (err: AxiosError<PayzuError>) => {
+  http.interceptors.response.use(undefined, async (err: AxiosError) => {
     const cfg = err.config as RetryConfig | undefined;
     if (!cfg || cfg.__retrying) throw err;
     const method = (cfg.method ?? 'get').toLowerCase();
@@ -77,7 +85,7 @@ export function createHttp({ product, version, token, baseUrl, readRoutes }: Htt
 
     function log(outcome: 'retry_scheduled' | 'success' | 'failed', retryInMs?: number) {
       process.stderr.write(JSON.stringify({
-        event: `${product}.http.retry`, correlationId, method, route, attempt, outcome,
+        event: `${name}.http.retry`, correlationId, method, route, attempt, outcome,
         severity: outcome === 'retry_scheduled' ? 'WARNING' : outcome === 'success' ? 'INFO' : 'ERROR',
         durationMs: Math.round(performance.now() - startedAt), retryInMs, statusCode: status,
         errorCode: outcome === 'success' ? undefined : status ? `HTTP_${status}` : 'REQUEST_FAILED',
@@ -109,10 +117,16 @@ export function createHttp({ product, version, token, baseUrl, readRoutes }: Htt
   return http;
 }
 
-function errorBody(data: unknown): PayzuError | undefined {
-  if (!(data instanceof ArrayBuffer || Buffer.isBuffer(data))) return data as PayzuError | undefined;
+function errorBody(data: unknown): ApiError {
+  const bytes = data instanceof ArrayBuffer || Buffer.isBuffer(data);
+  const body = bytes ? parseJson(new TextDecoder().decode(data)) : data;
+  const nested = (body as { error?: unknown } | undefined)?.error;
+  return (nested && typeof nested === 'object' ? nested : body ?? {}) as ApiError;
+}
+
+function parseJson(text: string): unknown {
   try {
-    return JSON.parse(new TextDecoder().decode(data)) as PayzuError;
+    return JSON.parse(text);
   } catch {
     return undefined;
   }
@@ -120,16 +134,15 @@ function errorBody(data: unknown): PayzuError | undefined {
 
 export function formatError(err: unknown): string {
   if (axios.isAxiosError(err)) {
-    const data = errorBody(err.response?.data);
-    const status = err.response?.status ?? 'network';
-    const message = data?.message ?? err.message;
-    const details = [
-      data?.errorCode ? `errorCode=${data.errorCode}` : '',
-      data?.code ? `code=${data.code}` : '',
-      data?.requestId ? `requestId=${data.requestId}` : '',
-    ].filter(Boolean).join(', ');
-    const fields = data?.details ? ` ${JSON.stringify(data.details)}` : '';
-    return `[${status}] ${message}${details ? ` (${details})` : ''}${fields}`;
+    const body = errorBody(err.response?.data);
+    const { errorCode, code, requestId, currentVersion } = body;
+    const context = Object.entries({ errorCode, code, requestId, currentVersion })
+      .filter(([, value]) => value !== undefined)
+      .map(([key, value]) => `${key}=${value}`)
+      .join(', ');
+    const message = body.message ?? body.detail ?? body.title ?? err.message;
+    const fields = body.details ?? body.errors;
+    return `[${err.response?.status ?? 'network'}] ${message}${context ? ` (${context})` : ''}${fields ? ` ${JSON.stringify(fields)}` : ''}`;
   }
   return err instanceof Error ? err.message : String(err);
 }

@@ -80,7 +80,7 @@ export function registerPixTools(server: McpServer, http: AxiosInstance) {
     async ({ id }) => {
       try {
         const { data } = await http.get<ArrayBuffer>(`/pix/qr-code/${id}`, { responseType: 'arraybuffer' });
-        return okImage(data, 'image/png');
+        return okImage(Buffer.from(data).toString('base64'), 'image/png');
       } catch (e) {
         return fail(e);
       }

@@ -1,0 +1,1642 @@
+[
+ {
+  "name": "account_get",
+  "title": "Consultar a conta",
+  "description": "Consultar a conta. Retorna os dados da conta vinculada à credencial: identificador, situação operacional, operações bloqueadas, titular e dados bancários. Doc: https://docs.payzu.com.br/api/conta-hub/get-account",
+  "hint": "read",
+  "method": "get",
+  "path": "/transactions/account",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {}
+  }
+ },
+ {
+  "name": "account_balance",
+  "title": "Consultar saldo",
+  "description": "Consultar saldo. Escopo: `STATEMENT_READ`. Saldo disponível e bloqueado. `available` é o total das linhas do extrato. Doc: https://docs.payzu.com.br/api/conta-hub/get-balance",
+  "hint": "read",
+  "method": "get",
+  "path": "/transactions/balance",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {}
+  }
+ },
+ {
+  "name": "account_statement",
+  "title": "Consultar extrato",
+  "description": "Consultar extrato. Escopo: `STATEMENT_READ`. Lançamentos que mexeram no saldo disponível, paginados por cursor. Cada linha é um lançamento, não uma operação: a cobrança paga entra já sem a tarifa e o saque entra como reserva de `amount + serviceFee`. Os filtros valem juntos, e parâmetro desconhecido responde `400`. Doc: https://docs.payzu.com.br/api/conta-hub/get-statement",
+  "hint": "read",
+  "method": "get",
+  "path": "/transactions/statement",
+  "query": [
+   "limit",
+   "cursor",
+   "dateFrom",
+   "dateTo",
+   "amount",
+   "endToEndId",
+   "document",
+   "name",
+   "status",
+   "sortBy",
+   "sortDirection"
+  ],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "limit": {
+     "default": 20,
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100,
+     "description": "Itens por página, de 1 a 100."
+    },
+    "cursor": {
+     "type": "string",
+     "description": "`nextCursor` da página anterior."
+    },
+    "dateFrom": {
+     "type": "string",
+     "description": "Início do período, sobre a data de criação. ISO 8601 ou `AAAA-MM-DD`; data sem hora, ou instante exatamente à meia-noite UTC, vale o dia inteiro no horário de Brasília."
+    },
+    "dateTo": {
+     "type": "string",
+     "description": "Fim do período, sobre a data de criação. ISO 8601 ou `AAAA-MM-DD`; data sem hora, ou instante exatamente à meia-noite UTC, vale o dia inteiro no horário de Brasília."
+    },
+    "amount": {
+     "type": "integer",
+     "exclusiveMinimum": 0,
+     "maximum": 2147483647,
+     "description": "Valor em centavos, sem sinal. Casa a entrada e a saída desse valor, e também o valor bruto da operação."
+    },
+    "endToEndId": {
+     "type": "string",
+     "minLength": 1,
+     "description": "End-to-end do Pix."
+    },
+    "document": {
+     "type": "string",
+     "minLength": 1,
+     "description": "Documento de quem pagou; pontuação é ignorada. Nas saídas, busca na chave de destino."
+    },
+    "name": {
+     "type": "string",
+     "minLength": 2,
+     "description": "A partir de 2 caracteres, sem diferenciar maiúsculas. Nome de quem pagou nas entradas, chave nas saídas."
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "PROCESSING",
+      "SETTLED",
+      "RETURNED",
+      "PENDING",
+      "COMPLETED",
+      "CANCELED",
+      "REFUNDED",
+      "WAITING_FOR_REFUND"
+     ],
+     "description": "`PROCESSING`, `SETTLED` e `RETURNED` filtram pelo `status` da linha e trazem só as linhas com esse valor: em andamento, concluída, ou recusada ou cancelada, com o valor de volta ao saldo. Só linhas de saque, de pagamento de QR Code, de estorno e de transferência têm `status`. Com eles, a página pode vir com menos itens que o `limit`, ou vazia, e ainda trazer `nextCursor`. Os outros cinco filtram pelo estado da operação de origem, não pelo `status` da linha, e trazem todas as linhas dela. `PENDING`: cobrança aguardando pagamento ou saque sem desfecho. `COMPLETED`: cobrança paga, saque pago ou Pix recebido. `CANCELED`: cobrança vencida ou saque recusado. `REFUNDED`: cobrança com estorno concluído. `WAITING_FOR_REFUND`: cobrança com estorno em andamento. Com estes cinco, linhas de transferência e de contestação ficam de fora."
+    },
+    "sortBy": {
+     "default": "createdAt",
+     "type": "string",
+     "enum": [
+      "postedAt",
+      "createdAt"
+     ],
+     "description": "Campo de ordenação."
+    },
+    "sortDirection": {
+     "default": "desc",
+     "type": "string",
+     "enum": [
+      "asc",
+      "desc"
+     ],
+     "description": "Direção da ordenação."
+    }
+   }
+  }
+ },
+ {
+  "name": "account_limits",
+  "title": "Consultar limites e tarifas",
+  "description": "Consultar limites e tarifas. Escopo: `STATEMENT_READ`. Limites, tarifas e tetos diários vigentes para a conta, já resolvidos. Valores em centavos e percentuais em basis points. Doc: https://docs.payzu.com.br/api/conta-hub/get-limits",
+  "hint": "read",
+  "method": "get",
+  "path": "/transactions/limits",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {}
+  }
+ },
+ {
+  "name": "account_metrics",
+  "title": "Consultar métricas",
+  "description": "Consultar métricas. Escopo: `STATEMENT_READ`. Números do período: cobranças, conversão, estornos, contestações, saques, depósitos e tarifas. Calculado a cada chamada, sem cache. Doc: https://docs.payzu.com.br/api/conta-hub/get-metrics",
+  "hint": "read",
+  "method": "get",
+  "path": "/transactions/metrics",
+  "query": [
+   "dateFrom",
+   "dateTo"
+  ],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "dateFrom": {
+     "type": "string",
+     "description": "Início do período. Sem `dateFrom` e `dateTo`, vale os últimos 30 dias."
+    },
+    "dateTo": {
+     "type": "string",
+     "description": "Fim do período. ISO 8601 ou `AAAA-MM-DD`."
+    }
+   }
+  }
+ },
+ {
+  "name": "charges_create",
+  "title": "Criar cobrança Pix",
+  "description": "Criar cobrança Pix. Escopo: `PAYMENT_WRITE`. Cria uma cobrança e devolve o Pix copia e cola em `pix.qrCodeText`. A cobrança nasce `PENDING`; o saldo muda quando o pagamento é confirmado, e o aviso é o webhook `PAYMENT_PAID`. Cota: 60 por minuto por credencial e 120 por conta. Doc: https://docs.payzu.com.br/api/conta-hub/post-payment",
+  "hint": "add",
+  "method": "post",
+  "path": "/transactions/payment",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "amount": {
+     "type": "integer",
+     "exclusiveMinimum": 0,
+     "description": "Valor da cobrança, inteiro positivo. `1500` = R$ 15,00. Em centavos.",
+     "maximum": 2147483647
+    },
+    "method": {
+     "type": "string",
+     "enum": [
+      "PIX"
+     ],
+     "description": "Meio de pagamento. Hoje só `PIX`."
+    },
+    "description": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "maxLength": 140,
+     "description": "Texto exibido para quem paga."
+    },
+    "externalRef": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "maxLength": 64,
+     "description": "Sua referência para a cobrança, única na conta. Repetir com os mesmos dados devolve a cobrança existente com `200`; com dados diferentes, `409`."
+    },
+    "customer": {
+     "type": "object",
+     "properties": {
+      "name": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 80,
+       "description": "Nome de quem paga."
+      },
+      "document": {
+       "type": "string",
+       "minLength": 11,
+       "description": "CPF ou CNPJ, com ou sem pontuação. O dígito verificador é conferido."
+      },
+      "email": {
+       "type": [
+        "string",
+        "null"
+       ],
+       "maxLength": 120,
+       "format": "email",
+       "description": "E-mail de quem paga."
+      },
+      "phone": {
+       "type": [
+        "string",
+        "null"
+       ],
+       "maxLength": 20,
+       "description": "Telefone de quem paga."
+      }
+     },
+     "required": [
+      "name",
+      "document"
+     ],
+     "description": "Quem vai pagar."
+    },
+    "metadata": {
+     "type": [
+      "object",
+      "null"
+     ],
+     "additionalProperties": true,
+     "description": "Objeto livre devolvido como veio nos webhooks `PAYMENT_*` desta cobrança. Até 20 chaves e 4 KB."
+    },
+    "expiresIn": {
+     "type": "integer",
+     "minimum": 300,
+     "maximum": 86400,
+     "description": "Por quantos segundos o QR vale, de 300 (5 minutos) a 86400 (24 horas). Sem ele, a validade é a padrão da conta. A validade de fato sai em `expiresAt`."
+    },
+    "callbackUrl": {
+     "type": "string",
+     "format": "uri",
+     "maxLength": 2048,
+     "description": "URL HTTPS pública que recebe todos os avisos desta operação, além dos endpoints cadastrados. Até 2048 caracteres. Exige o segredo de callback da conta."
+    },
+    "idempotency_key": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 255,
+     "pattern": "^[\\x21-\\x7E]+$",
+     "description": "Chave única do pedido. Repetir a chamada com a mesma chave não duplica a operação."
+    }
+   },
+   "required": [
+    "amount",
+    "method",
+    "customer"
+   ]
+  }
+ },
+ {
+  "name": "charges_list",
+  "title": "Listar cobranças",
+  "description": "Listar cobranças. Escopo: `PAYMENT_READ`. Cobranças da conta, da mais recente para a mais antiga, paginadas por cursor. `payerName` e `payerDocument` são o cliente informado na criação. Doc: https://docs.payzu.com.br/api/conta-hub/get-payments",
+  "hint": "read",
+  "method": "get",
+  "path": "/transactions/payment",
+  "query": [
+   "limit",
+   "cursor",
+   "method",
+   "status",
+   "dateFrom",
+   "dateTo",
+   "search",
+   "externalRef",
+   "endToEndId",
+   "dateField",
+   "sortDirection"
+  ],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "limit": {
+     "default": 20,
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100,
+     "description": "Itens por página, de 1 a 100."
+    },
+    "cursor": {
+     "type": "string",
+     "description": "`nextCursor` da página anterior."
+    },
+    "method": {
+     "type": "string",
+     "enum": [
+      "PIX"
+     ],
+     "description": "Meio de pagamento."
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "PENDING",
+      "PAID",
+      "REFUNDED",
+      "EXPIRED"
+     ],
+     "description": "Estado da cobrança."
+    },
+    "dateFrom": {
+     "type": "string",
+     "description": "Início do período, sobre a data de criação. ISO 8601 ou `AAAA-MM-DD`; data sem hora, ou instante exatamente à meia-noite UTC, vale o dia inteiro no horário de Brasília."
+    },
+    "dateTo": {
+     "type": "string",
+     "description": "Fim do período, sobre a data de criação. ISO 8601 ou `AAAA-MM-DD`; data sem hora, ou instante exatamente à meia-noite UTC, vale o dia inteiro no horário de Brasília."
+    },
+    "search": {
+     "type": "string",
+     "minLength": 3,
+     "maxLength": 120,
+     "description": "Id, nome ou documento do cliente informado na criação. De 3 a 120 caracteres."
+    },
+    "externalRef": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 64,
+     "description": "Sua referência, exata."
+    },
+    "endToEndId": {
+     "type": "string",
+     "minLength": 1,
+     "description": "Identificador end-to-end do Pix, exato."
+    },
+    "dateField": {
+     "type": "string",
+     "enum": [
+      "createdAt",
+      "paidAt"
+     ],
+     "description": "A data que o período (`dateFrom`/`dateTo`) e a ordem usam: `createdAt` (padrão), a criação da cobrança; ou `paidAt`, o pagamento. Com `paidAt` só vêm cobranças pagas, mesmo sem período: a que nunca foi paga não tem a data."
+    },
+    "sortDirection": {
+     "type": "string",
+     "enum": [
+      "asc",
+      "desc"
+     ],
+     "description": "O sentido da ordem pela data da lista: `desc` (padrão) do mais recente para o mais antigo, `asc` do mais antigo para o mais recente. O desempate é pelo identificador, no mesmo sentido."
+    }
+   }
+  }
+ },
+ {
+  "name": "charges_get",
+  "title": "Consultar cobrança",
+  "description": "Consultar cobrança. Escopo: `PAYMENT_READ`. Cobrança com o QR Code, o pagador e os estornos. Aceita o `id` da cobrança e o `paymentId` dos webhooks. Cobrança de outra conta responde o mesmo `404` de uma inexistente. Doc: https://docs.payzu.com.br/api/conta-hub/get-payment",
+  "hint": "read",
+  "method": "get",
+  "path": "/transactions/payment/{paymentId}",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "paymentId": {
+     "type": "string",
+     "description": "Identificador da cobrança."
+    }
+   },
+   "required": [
+    "paymentId"
+   ]
+  }
+ },
+ {
+  "name": "charges_receipt",
+  "title": "Comprovante da cobrança",
+  "description": "Comprovante da cobrança. Escopo: `PAYMENT_READ`. PDF do comprovante, em base64. Só para cobrança `PAID` ou `REFUNDED`. Doc: https://docs.payzu.com.br/api/conta-hub/get-payment-receipt",
+  "hint": "read",
+  "method": "get",
+  "path": "/transactions/payment/{paymentId}/receipt",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "paymentId": {
+     "type": "string",
+     "description": "Identificador da cobrança."
+    }
+   },
+   "required": [
+    "paymentId"
+   ]
+  }
+ },
+ {
+  "name": "charges_cancel",
+  "title": "Cancelar uma cobrança pendente",
+  "description": "Cancelar uma cobrança pendente. Cancela uma cobrança Pix ainda pendente, encerrando o QR Code como `EXPIRED` com `canceledAt` preenchido. Doc: https://docs.payzu.com.br/api/conta-hub/post-payment-cancel",
+  "hint": "change",
+  "method": "post",
+  "path": "/transactions/payment/{paymentId}/cancel",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "paymentId": {
+     "type": "string",
+     "description": "Identificador da cobrança."
+    }
+   },
+   "required": [
+    "paymentId"
+   ]
+  }
+ },
+ {
+  "name": "charges_refund",
+  "title": "Estornar cobrança",
+  "description": "Estornar cobrança. Escopo: `REFUND`. Devolve ao pagador. Sem corpo ou sem `amount`, devolve o que resta. Corpo que não é JSON válido responde `400` `SCHEMA_MALFORMED_BODY`, e campo diferente de `amount` responde `400` `SCHEMA_INVALID`. A tarifa de estorno é somada por cima. Um estorno de cada vez por cobrança; o desfecho chega pelos webhooks `REFUND_COMPLETED` ou `REFUND_FAILED`. Conta na cota do saque. Com `Idempotency-Key`, repetir o pedido depois de um `502` ou de um tempo esgotado devolve a mesma tentativa, sem uma segunda devolução. Doc: https://docs.payzu.com.br/api/conta-hub/post-payment-refund",
+  "hint": "change",
+  "localOnly": true,
+  "method": "post",
+  "path": "/transactions/payment/{paymentId}/refund",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "paymentId": {
+     "type": "string",
+     "description": "Identificador da cobrança."
+    },
+    "amount": {
+     "type": "integer",
+     "exclusiveMinimum": 0,
+     "description": "Valor a devolver. Sem ele, devolve o que resta. Em centavos.",
+     "maximum": 2147483647
+    },
+    "idempotency_key": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 255,
+     "pattern": "^[\\x21-\\x7E]+$",
+     "description": "Chave única do pedido. Repetir a chamada com a mesma chave não duplica a operação."
+    }
+   },
+   "required": [
+    "paymentId",
+    "idempotency_key"
+   ]
+  }
+ },
+ {
+  "name": "deposits_list",
+  "title": "Listar depósitos",
+  "description": "Listar depósitos. Escopo: `DEPOSIT_READ`. Pix recebidos nas chaves da conta sem cobrança, do mais recente para o mais antigo pela data do recebimento, paginados por cursor. Cada item tem a forma da consulta do depósito. Doc: https://docs.payzu.com.br/api/conta-hub/get-deposits",
+  "hint": "read",
+  "method": "get",
+  "path": "/transactions/deposit",
+  "query": [
+   "limit",
+   "cursor",
+   "endToEndId",
+   "dateFrom",
+   "dateTo",
+   "sortDirection"
+  ],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "limit": {
+     "default": 20,
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100,
+     "description": "Itens por página, de 1 a 100."
+    },
+    "cursor": {
+     "type": "string",
+     "description": "`nextCursor` da página anterior."
+    },
+    "endToEndId": {
+     "type": "string",
+     "minLength": 1,
+     "description": "Identificador end-to-end do Pix, exato."
+    },
+    "dateFrom": {
+     "type": "string",
+     "description": "Início do período, sobre a data do recebimento. ISO 8601 ou `AAAA-MM-DD`; data sem hora, ou instante exatamente à meia-noite UTC, vale o dia inteiro no horário de Brasília."
+    },
+    "dateTo": {
+     "type": "string",
+     "description": "Fim do período, sobre a data do recebimento. ISO 8601 ou `AAAA-MM-DD`; data sem hora, ou instante exatamente à meia-noite UTC, vale o dia inteiro no horário de Brasília."
+    },
+    "sortDirection": {
+     "type": "string",
+     "enum": [
+      "asc",
+      "desc"
+     ],
+     "description": "O sentido da ordem pela data da lista: `desc` (padrão) do mais recente para o mais antigo, `asc` do mais antigo para o mais recente. O desempate é pelo identificador, no mesmo sentido."
+    }
+   }
+  }
+ },
+ {
+  "name": "deposits_get",
+  "title": "Consultar depósito",
+  "description": "Consultar depósito. Escopo: `DEPOSIT_READ`. Pix recebido numa chave da conta sem cobrança. O `id` vem no webhook `DEPOSIT_RECEIVED`. Doc: https://docs.payzu.com.br/api/conta-hub/get-deposit",
+  "hint": "read",
+  "method": "get",
+  "path": "/transactions/deposit/{depositId}",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "depositId": {
+     "type": "string",
+     "description": "Identificador do depósito."
+    }
+   },
+   "required": [
+    "depositId"
+   ]
+  }
+ },
+ {
+  "name": "deposits_receipt",
+  "title": "Comprovante do depósito",
+  "description": "Comprovante do depósito. Escopo: `DEPOSIT_READ`. PDF do comprovante, em base64. Doc: https://docs.payzu.com.br/api/conta-hub/get-deposit-receipt",
+  "hint": "read",
+  "method": "get",
+  "path": "/transactions/deposit/{depositId}/receipt",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "depositId": {
+     "type": "string",
+     "description": "Identificador do depósito."
+    }
+   },
+   "required": [
+    "depositId"
+   ]
+  }
+ },
+ {
+  "name": "deposits_refund",
+  "title": "Devolver depósito",
+  "description": "Devolver depósito. Escopo: `REFUND`. Devolve ao pagador um Pix recebido sem cobrança. A TED recebida não aceita devolução: o pedido responde `422` `REFUND_TED_NOT_SUPPORTED`, ou `DEPOSIT_BLOCKED` se o depósito estiver retido. Liberar o depósito e pedir de novo vale só para o Pix: a TED liberada segue recusada com `REFUND_TED_NOT_SUPPORTED`. Sem corpo ou sem `amount`, devolve o que resta. Corpo que não é JSON válido responde `400` `SCHEMA_MALFORMED_BODY`, e campo diferente de `amount` responde `400` `SCHEMA_INVALID`. A tarifa de estorno é somada por cima. Uma devolução de cada vez, e nenhuma enquanto o depósito estiver retido; o desfecho chega pelos webhooks `REFUND_COMPLETED` ou `REFUND_FAILED`, com `depositId`. Com `Idempotency-Key`, repetir o pedido depois de um `502` ou de um tempo esgotado devolve a mesma tentativa, sem uma segunda devolução. Doc: https://docs.payzu.com.br/api/conta-hub/post-deposit-refund",
+  "hint": "change",
+  "localOnly": true,
+  "method": "post",
+  "path": "/transactions/deposit/{depositId}/refund",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "depositId": {
+     "type": "string",
+     "description": "Identificador do depósito."
+    },
+    "amount": {
+     "type": "integer",
+     "exclusiveMinimum": 0,
+     "description": "Valor a devolver. Sem ele, devolve o que resta. Em centavos.",
+     "maximum": 2147483647
+    },
+    "idempotency_key": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 255,
+     "pattern": "^[\\x21-\\x7E]+$",
+     "description": "Chave única do pedido. Repetir a chamada com a mesma chave não duplica a operação."
+    }
+   },
+   "required": [
+    "depositId",
+    "idempotency_key"
+   ]
+  }
+ },
+ {
+  "name": "withdrawals_create",
+  "title": "Sacar para chave Pix",
+  "description": "Sacar para chave Pix. Escopo: `WITHDRAW`. Envia dinheiro da conta para uma chave Pix. `amount` é o que chega; a tarifa é somada por cima e debitada junto. A resposta `201` não é dinheiro entregue: a confirmação vem pelo webhook `WITHDRAW_COMPLETED` e a falha por `WITHDRAW_FAILED`. Cota: 5 por minuto por credencial e 10 por conta, somados com pagamento de QR Code e estorno. Doc: https://docs.payzu.com.br/api/conta-hub/post-withdraw",
+  "hint": "change",
+  "localOnly": true,
+  "method": "post",
+  "path": "/transactions/withdraw",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "amount": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "Valor que chega ao destino. A tarifa é somada por cima. Em centavos.",
+     "maximum": 2147483647
+    },
+    "pixKey": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 77,
+     "description": "Chave Pix de destino."
+    },
+    "pixKeyType": {
+     "type": "string",
+     "enum": [
+      "EVP",
+      "CNPJ",
+      "CPF",
+      "EMAIL",
+      "PHONE"
+     ],
+     "description": "Tipo da chave. Conferido contra a chave; sem ele, o tipo é deduzido do formato, e 11 dígitos podem ser CPF ou celular."
+    },
+    "comment": {
+     "type": "string",
+     "maxLength": 140,
+     "description": "Texto enviado ao destinatário, quando o banco dele exibe."
+    },
+    "callbackUrl": {
+     "type": "string",
+     "format": "uri",
+     "maxLength": 2048,
+     "description": "URL HTTPS pública que recebe todos os avisos desta operação, além dos endpoints cadastrados. Até 2048 caracteres. Exige o segredo de callback da conta."
+    },
+    "externalRef": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "minLength": 1,
+     "maxLength": 64,
+     "description": "Sua referência para o saque, retornada na resposta, nas consultas e nos avisos `WITHDRAW_CREATED`, `WITHDRAW_COMPLETED` e `WITHDRAW_FAILED`. Não é única: repetir a referência em outro pedido cria outro saque."
+    },
+    "metadata": {
+     "type": [
+      "object",
+      "null"
+     ],
+     "additionalProperties": true,
+     "description": "Objeto livre, retornado como veio na resposta, nas consultas e nos avisos `WITHDRAW_CREATED`, `WITHDRAW_COMPLETED` e `WITHDRAW_FAILED`. Até 20 chaves e 4 KB."
+    },
+    "idempotency_key": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 255,
+     "pattern": "^[\\x21-\\x7E]+$",
+     "description": "Chave única do pedido. Repetir a chamada com a mesma chave não duplica a operação."
+    }
+   },
+   "required": [
+    "amount",
+    "pixKey",
+    "idempotency_key"
+   ]
+  }
+ },
+ {
+  "name": "withdrawals_list",
+  "title": "Listar saques",
+  "description": "Listar saques. Escopo: `WITHDRAW_READ`. Saques e pagamentos de QR Code da conta, do mais recente para o mais antigo, paginados por cursor. A chave de destino vem mascarada. Doc: https://docs.payzu.com.br/api/conta-hub/get-withdraws",
+  "hint": "read",
+  "method": "get",
+  "path": "/transactions/withdraw",
+  "query": [
+   "limit",
+   "cursor",
+   "status",
+   "dateFrom",
+   "dateTo",
+   "endToEndId",
+   "dateField",
+   "sortDirection"
+  ],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "limit": {
+     "default": 20,
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100,
+     "description": "Itens por página, de 1 a 100."
+    },
+    "cursor": {
+     "type": "string",
+     "description": "`nextCursor` da página anterior."
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "PROCESSING",
+      "CONFIRMED",
+      "FAILED"
+     ],
+     "description": "Estado da operação: `PROCESSING`, `CONFIRMED` ou `FAILED`."
+    },
+    "dateFrom": {
+     "type": "string",
+     "description": "Início do período, sobre a data de criação. ISO 8601 ou `AAAA-MM-DD`; data sem hora, ou instante exatamente à meia-noite UTC, vale o dia inteiro no horário de Brasília."
+    },
+    "dateTo": {
+     "type": "string",
+     "description": "Fim do período, sobre a data de criação. ISO 8601 ou `AAAA-MM-DD`; data sem hora, ou instante exatamente à meia-noite UTC, vale o dia inteiro no horário de Brasília."
+    },
+    "endToEndId": {
+     "type": "string",
+     "minLength": 1,
+     "description": "Identificador end-to-end do Pix, exato."
+    },
+    "dateField": {
+     "type": "string",
+     "enum": [
+      "createdAt",
+      "confirmedAt"
+     ],
+     "description": "A data que o período (`dateFrom`/`dateTo`) e a ordem usam: `createdAt` (padrão), o pedido; ou `confirmedAt`, a chegada do dinheiro ao destino. Com `confirmedAt` só vêm saques confirmados, mesmo sem período: o que falhou ou ainda está a caminho não tem a data."
+    },
+    "sortDirection": {
+     "type": "string",
+     "enum": [
+      "asc",
+      "desc"
+     ],
+     "description": "O sentido da ordem pela data da lista: `desc` (padrão) do mais recente para o mais antigo, `asc` do mais antigo para o mais recente. O desempate é pelo identificador, no mesmo sentido."
+    }
+   }
+  }
+ },
+ {
+  "name": "withdrawals_get",
+  "title": "Consultar saque",
+  "description": "Consultar saque. Escopo: `WITHDRAW_READ`. Saque ou pagamento de QR Code, com o ciclo completo. Aceita o `id` do saque e o `withdrawId` dos webhooks. Doc: https://docs.payzu.com.br/api/conta-hub/get-withdraw",
+  "hint": "read",
+  "method": "get",
+  "path": "/transactions/withdraw/{withdrawId}",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "withdrawId": {
+     "type": "string",
+     "description": "Identificador do saque ou do pagamento de QR Code."
+    }
+   },
+   "required": [
+    "withdrawId"
+   ]
+  }
+ },
+ {
+  "name": "withdrawals_receipt",
+  "title": "Comprovante do saque",
+  "description": "Comprovante do saque. Escopo: `WITHDRAW_READ`. PDF do comprovante, em base64. Só para saque `CONFIRMED`. Doc: https://docs.payzu.com.br/api/conta-hub/get-withdraw-receipt",
+  "hint": "read",
+  "method": "get",
+  "path": "/transactions/withdraw/{withdrawId}/receipt",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "withdrawId": {
+     "type": "string",
+     "description": "Identificador do saque ou do pagamento de QR Code."
+    }
+   },
+   "required": [
+    "withdrawId"
+   ]
+  }
+ },
+ {
+  "name": "pix_destination",
+  "title": "Consultar destinatário",
+  "description": "Consultar destinatário. Escopo: `PIX_DICT_READ`. Diz quem recebe antes de pagar: o titular e a instituição de uma chave Pix ou de um Pix copia e cola. Cota: 30 consultas por minuto por conta. Doc: https://docs.payzu.com.br/api/conta-hub/post-pix-destination",
+  "hint": "read",
+  "method": "post",
+  "path": "/transactions/pix/destination",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "pixKey": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 140,
+     "description": "Chave Pix a consultar. Envie `pixKey` ou `brCode`, nunca os dois."
+    },
+    "pixKeyType": {
+     "type": "string",
+     "enum": [
+      "EVP",
+      "CNPJ",
+      "CPF",
+      "EMAIL",
+      "PHONE"
+     ],
+     "description": "Tipo da chave. Só com `pixKey`."
+    },
+    "brCode": {
+     "type": "string",
+     "minLength": 8,
+     "maxLength": 1024,
+     "description": "Pix copia e cola a consultar."
+    }
+   }
+  }
+ },
+ {
+  "name": "pix_decode",
+  "title": "Ler Pix copia e cola",
+  "description": "Ler Pix copia e cola. Escopo: `PIX_DICT_READ`. Lê o código sem consultar o banco: não gasta cota, não diz quem é o titular e não paga nada. Código dinâmico traz só a `url`. Doc: https://docs.payzu.com.br/api/conta-hub/post-pix-decode",
+  "hint": "read",
+  "method": "post",
+  "path": "/transactions/pix/decode",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "brCode": {
+     "type": "string",
+     "minLength": 8,
+     "maxLength": 1024,
+     "description": "Pix copia e cola."
+    }
+   },
+   "required": [
+    "brCode"
+   ]
+  }
+ },
+ {
+  "name": "pix_pay_qr",
+  "title": "Pagar Pix copia e cola",
+  "description": "Pagar Pix copia e cola. Escopo: `WITHDRAW`. Paga um Pix copia e cola, estático ou dinâmico. É um saque: mesma resposta, mesmos limites, teto diário e cota, com a tarifa de pagamento de QR Code (`externalPayment` em limites). A `Idempotency-Key` também compara o código pago; em código dinâmico, o código é resolvido antes de conferir a repetição. A chave de destino vem mascarada. O acompanhamento é pelos webhooks `WITHDRAW_*` e pela consulta de saque, com `operation: EXTERNAL_PAYMENT`. Doc: https://docs.payzu.com.br/api/conta-hub/post-pix-qr-payment",
+  "hint": "change",
+  "localOnly": true,
+  "method": "post",
+  "path": "/transactions/pix/qr-payments",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "brCode": {
+     "type": "string",
+     "minLength": 8,
+     "maxLength": 1024,
+     "description": "Pix copia e cola, completo, como foi lido."
+    },
+    "amount": {
+     "type": "integer",
+     "exclusiveMinimum": 0,
+     "description": "Valor a pagar. Obrigatório quando o código não fixa valor. Quando fixa, informe o valor conferido: diferente do valor do código na hora do pagamento é recusado, e o valor de um código dinâmico pode mudar depois da leitura. Em centavos.",
+     "maximum": 2147483647
+    },
+    "comment": {
+     "type": "string",
+     "maxLength": 140,
+     "description": "Texto enviado ao recebedor. Sem ele, vai o nome do recebedor que está no código."
+    },
+    "callbackUrl": {
+     "type": "string",
+     "format": "uri",
+     "maxLength": 2048,
+     "description": "URL HTTPS pública que recebe todos os avisos desta operação, além dos endpoints cadastrados. Até 2048 caracteres. Exige o segredo de callback da conta."
+    },
+    "externalRef": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "minLength": 1,
+     "maxLength": 64,
+     "description": "Sua referência para o pagamento, retornada na resposta, nas consultas e nos avisos `WITHDRAW_CREATED`, `WITHDRAW_COMPLETED` e `WITHDRAW_FAILED`. Não é única: repetir a referência em outro pedido cria outro pagamento."
+    },
+    "metadata": {
+     "type": [
+      "object",
+      "null"
+     ],
+     "additionalProperties": true,
+     "description": "Objeto livre, retornado como veio na resposta, nas consultas e nos avisos `WITHDRAW_CREATED`, `WITHDRAW_COMPLETED` e `WITHDRAW_FAILED`. Até 20 chaves e 4 KB."
+    },
+    "idempotency_key": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 255,
+     "pattern": "^[\\x21-\\x7E]+$",
+     "description": "Chave única do pedido. Repetir a chamada com a mesma chave não duplica a operação."
+    }
+   },
+   "required": [
+    "brCode",
+    "idempotency_key"
+   ]
+  }
+ },
+ {
+  "name": "pix_keys_list",
+  "title": "Listar chaves Pix",
+  "description": "Listar chaves Pix. Escopo: `PIX_KEY_READ`. Chaves da conta: a padrão primeiro e, entre as outras, da mais antiga para a mais nova. Doc: https://docs.payzu.com.br/api/conta-hub/get-pix-keys",
+  "hint": "read",
+  "method": "get",
+  "path": "/transactions/pix-keys",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {}
+  }
+ },
+ {
+  "name": "pix_keys_create",
+  "title": "Criar chave Pix",
+  "description": "Criar chave Pix. Escopo: `PIX_KEY_WRITE`. Registra uma chave na conta, já ativa no banco parceiro. A primeira chave da conta nasce padrão. O banco parceiro cria `EVP` e `CNPJ`; a de `CPF` depende do banco parceiro da conta. Doc: https://docs.payzu.com.br/api/conta-hub/post-pix-key",
+  "hint": "add",
+  "method": "post",
+  "path": "/transactions/pix-keys",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "type": {
+     "type": "string",
+     "enum": [
+      "EVP",
+      "CNPJ",
+      "CPF",
+      "EMAIL",
+      "PHONE"
+     ],
+     "description": "Tipo da chave. O banco parceiro cria `EVP` e `CNPJ`; a de `CPF` depende do banco parceiro da conta."
+    },
+    "key": {
+     "type": "string",
+     "minLength": 1,
+     "description": "Valor da chave. Obrigatório, exceto em `EVP`, em que não deve ser enviado. CPF e CNPJ precisam ser do titular da conta."
+    }
+   },
+   "required": [
+    "type"
+   ]
+  }
+ },
+ {
+  "name": "pix_keys_set_default",
+  "title": "Definir chave padrão",
+  "description": "Definir chave padrão. Escopo: `PIX_KEY_WRITE`. Define a chave padrão da conta, que recebe cobrança e transferência. A troca vale também no banco parceiro. Responde `204`, sem corpo. Doc: https://docs.payzu.com.br/api/conta-hub/put-pix-key-default",
+  "hint": "change",
+  "method": "put",
+  "path": "/transactions/pix-keys/{pixKeyId}/default",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "pixKeyId": {
+     "type": "string",
+     "description": "Identificador da chave (`id`), não o valor dela."
+    }
+   },
+   "required": [
+    "pixKeyId"
+   ]
+  }
+ },
+ {
+  "name": "pix_keys_delete",
+  "title": "Apagar chave Pix",
+  "description": "Apagar chave Pix. Escopo: `PIX_KEY_WRITE`. Remove a chave da conta e do DICT. A chave padrão não pode ser apagada. Apagar de novo uma chave já apagada responde `404`. Doc: https://docs.payzu.com.br/api/conta-hub/delete-pix-key",
+  "hint": "change",
+  "method": "delete",
+  "path": "/transactions/pix-keys/{pixKeyId}",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "pixKeyId": {
+     "type": "string",
+     "description": "Identificador da chave (`id`), não o valor dela."
+    }
+   },
+   "required": [
+    "pixKeyId"
+   ]
+  }
+ },
+ {
+  "name": "transfers_create",
+  "title": "Transferir para outra conta PayZu",
+  "description": "Transferir para outra conta PayZu. Escopo: `INTERNAL_TRANSFER`. Move saldo para outra conta PayZu, informada pela agência e pelo número, sem passar pelo Pix. É síncrona: `CONFIRMED` na resposta é dinheiro entregue. A tarifa é somada por cima. Num `502` sem resposta do banco parceiro, ou com recusa temporária, a transferência fica `REQUESTED` e só a mesma `Idempotency-Key` devolve a original; recusa definitiva deixa a transferência `FAILED`. Cota: 5 por minuto por credencial e 10 por conta. Doc: https://docs.payzu.com.br/api/conta-hub/post-internal-transfer",
+  "hint": "change",
+  "localOnly": true,
+  "method": "post",
+  "path": "/transactions/internal-transfer",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "amount": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "Valor que chega ao destino. A tarifa é somada por cima. Em centavos."
+    },
+    "destinationAccount": {
+     "type": "object",
+     "properties": {
+      "branch": {
+       "type": "string",
+       "pattern": "^\\d{1,4}$",
+       "description": "Agência da conta de destino: até 4 dígitos, sem o verificador. Zeros à esquerda são opcionais."
+      },
+      "number": {
+       "type": "string",
+       "pattern": "^\\d{1,20}(-\\d)?$",
+       "description": "Número da conta de destino: até 20 dígitos, com o verificador opcional depois de um hífen. Zeros à esquerda são opcionais."
+      }
+     },
+     "required": [
+      "branch",
+      "number"
+     ],
+     "description": "A conta PayZu que recebe, pela agência e pelo número."
+    },
+    "comment": {
+     "type": "string",
+     "maxLength": 140,
+     "description": "Texto que aparece no comprovante."
+    },
+    "callbackUrl": {
+     "type": "string",
+     "format": "uri",
+     "maxLength": 2048,
+     "description": "URL HTTPS pública que recebe todos os avisos desta operação, além dos endpoints cadastrados. Até 2048 caracteres. Exige o segredo de callback da conta. O aviso `INTERNAL_TRANSFER_RECEIVED`, da conta de destino, não vai para ela."
+    },
+    "externalRef": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "minLength": 1,
+     "maxLength": 64,
+     "description": "Sua referência para a transferência, retornada na resposta, nas consultas e no aviso `INTERNAL_TRANSFER_SENT`. Não é única: repetir a referência em outro pedido cria outra transferência. A conta de destino não a vê."
+    },
+    "metadata": {
+     "type": [
+      "object",
+      "null"
+     ],
+     "additionalProperties": true,
+     "description": "Objeto livre, retornado como veio na resposta, nas consultas e no aviso `INTERNAL_TRANSFER_SENT`. Até 20 chaves e 4 KB. A conta de destino não o vê."
+    },
+    "idempotency_key": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 255,
+     "pattern": "^[\\x21-\\x7E]+$",
+     "description": "Chave única do pedido. Repetir a chamada com a mesma chave não duplica a operação."
+    }
+   },
+   "required": [
+    "amount",
+    "destinationAccount",
+    "idempotency_key"
+   ]
+  }
+ },
+ {
+  "name": "transfers_list",
+  "title": "Listar transferências",
+  "description": "Listar transferências. Escopo: `INTERNAL_TRANSFER_READ`. Transferências enviadas e recebidas pela conta, da mais recente para a mais antiga, paginadas por cursor. As recebidas só aparecem quando `CONFIRMED`, com qualquer filtro. Doc: https://docs.payzu.com.br/api/conta-hub/get-internal-transfers",
+  "hint": "read",
+  "method": "get",
+  "path": "/transactions/internal-transfer",
+  "query": [
+   "limit",
+   "cursor",
+   "status",
+   "side",
+   "dateFrom",
+   "dateTo",
+   "endToEndId",
+   "sortDirection",
+   "dateField"
+  ],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "limit": {
+     "default": 20,
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100,
+     "description": "Itens por página, de 1 a 100."
+    },
+    "cursor": {
+     "type": "string",
+     "description": "`nextCursor` da página anterior."
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "AWAITING_APPROVAL",
+      "REQUESTED",
+      "CONFIRMED",
+      "FAILED",
+      "CANCELLED"
+     ],
+     "description": "Estado da transferência."
+    },
+    "side": {
+     "type": "string",
+     "enum": [
+      "SENT",
+      "RECEIVED"
+     ],
+     "description": "Só um lado: `SENT` ou `RECEIVED`. Sem ele, vêm os dois."
+    },
+    "dateFrom": {
+     "type": "string",
+     "description": "Início do período, sobre a data de criação. ISO 8601 ou `AAAA-MM-DD`; data sem hora, ou instante exatamente à meia-noite UTC, vale o dia inteiro no horário de Brasília."
+    },
+    "dateTo": {
+     "type": "string",
+     "description": "Fim do período, sobre a data de criação. ISO 8601 ou `AAAA-MM-DD`; data sem hora, ou instante exatamente à meia-noite UTC, vale o dia inteiro no horário de Brasília."
+    },
+    "endToEndId": {
+     "type": "string",
+     "minLength": 1,
+     "description": "Identificador end-to-end do Pix, exato."
+    },
+    "sortDirection": {
+     "type": "string",
+     "enum": [
+      "asc",
+      "desc"
+     ],
+     "description": "O sentido da ordem pela data da lista: `desc` (padrão) do mais recente para o mais antigo, `asc` do mais antigo para o mais recente. O desempate é pelo identificador, no mesmo sentido."
+    },
+    "dateField": {
+     "type": "string",
+     "enum": [
+      "createdAt",
+      "confirmedAt"
+     ],
+     "description": "A data que o período (`dateFrom`/`dateTo`) e a ordem usam: `createdAt` (padrão), o pedido; ou `confirmedAt`, a confirmação. Com `confirmedAt` só vêm transferências confirmadas, mesmo sem período: a que não confirmou não tem a data."
+    }
+   }
+  }
+ },
+ {
+  "name": "transfers_get",
+  "title": "Consultar transferência",
+  "description": "Consultar transferência. Escopo: `INTERNAL_TRANSFER_READ`. Transferência enviada ou recebida. Aceita o `id` da transferência e o `transferId` dos webhooks. A recebida que não está `CONFIRMED` responde `404`. Doc: https://docs.payzu.com.br/api/conta-hub/get-internal-transfer",
+  "hint": "read",
+  "method": "get",
+  "path": "/transactions/internal-transfer/{transferId}",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "transferId": {
+     "type": "string",
+     "description": "Identificador da transferência."
+    }
+   },
+   "required": [
+    "transferId"
+   ]
+  }
+ },
+ {
+  "name": "transfers_receipt",
+  "title": "Comprovante da transferência",
+  "description": "Comprovante da transferência. Escopo: `INTERNAL_TRANSFER_READ`. PDF do comprovante, em base64. Só para transferência `CONFIRMED`. Não é comprovante de Pix e não tem end-to-end. Para quem recebeu, a que não está `CONFIRMED` responde `404`. Doc: https://docs.payzu.com.br/api/conta-hub/get-internal-transfer-receipt",
+  "hint": "read",
+  "method": "get",
+  "path": "/transactions/internal-transfer/{transferId}/receipt",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "transferId": {
+     "type": "string",
+     "description": "Identificador da transferência."
+    }
+   },
+   "required": [
+    "transferId"
+   ]
+  }
+ },
+ {
+  "name": "infractions_list",
+  "title": "Listar contestações MED",
+  "description": "Listar contestações MED. Escopo: `INFRACTION_READ`. Contestações abertas contra a conta, da mais recente para a mais antiga pela data de abertura, paginadas por cursor. A resposta a uma contestação é feita no painel. Doc: https://docs.payzu.com.br/api/conta-hub/get-infractions",
+  "hint": "read",
+  "method": "get",
+  "path": "/transactions/infractions",
+  "query": [
+   "limit",
+   "cursor",
+   "dateFrom",
+   "dateTo",
+   "status",
+   "open",
+   "type",
+   "analysisResult",
+   "sortDirection"
+  ],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "limit": {
+     "default": 20,
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100,
+     "description": "Itens por página, de 1 a 100."
+    },
+    "cursor": {
+     "type": "string",
+     "description": "`nextCursor` da página anterior."
+    },
+    "dateFrom": {
+     "type": "string",
+     "description": "Início do período, sobre a data de abertura. ISO 8601 ou `AAAA-MM-DD`; data sem hora, ou instante exatamente à meia-noite UTC, vale o dia inteiro no horário de Brasília."
+    },
+    "dateTo": {
+     "type": "string",
+     "description": "Fim do período, sobre a data de abertura. ISO 8601 ou `AAAA-MM-DD`; data sem hora, ou instante exatamente à meia-noite UTC, vale o dia inteiro no horário de Brasília."
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "OPEN",
+      "ACKNOWLEDGED",
+      "DEFENDED",
+      "ANSWERED",
+      "WAITING_PSP",
+      "WAITING_ADJUSTMENTS",
+      "CANCELLED",
+      "CLOSED"
+     ],
+     "description": "Um estado exato. Com `status`, o `open` é ignorado."
+    },
+    "open": {
+     "type": "boolean",
+     "description": "`true` traz só as que ainda correm: todo estado que não é `CLOSED` nem `CANCELLED`."
+    },
+    "type": {
+     "type": "string",
+     "enum": [
+      "REFUND_REQUEST",
+      "FRAUD",
+      "REFUND_CANCELLED"
+     ],
+     "description": "Motivo alegado."
+    },
+    "analysisResult": {
+     "type": "string",
+     "enum": [
+      "AGREED",
+      "DISAGREED"
+     ],
+     "description": "Desfecho."
+    },
+    "sortDirection": {
+     "type": "string",
+     "enum": [
+      "asc",
+      "desc"
+     ],
+     "description": "O sentido da ordem pela data da lista: `desc` (padrão) do mais recente para o mais antigo, `asc` do mais antigo para o mais recente. O desempate é pelo identificador, no mesmo sentido."
+    }
+   }
+  }
+ },
+ {
+  "name": "infractions_get",
+  "title": "Consultar contestação MED",
+  "description": "Consultar contestação MED. Escopo: `INFRACTION_READ`. Contestação pelo protocolo, que vem no webhook `INFRACTION_OPENED`. Doc: https://docs.payzu.com.br/api/conta-hub/get-infraction",
+  "hint": "read",
+  "method": "get",
+  "path": "/transactions/infractions/{protocol}",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "protocol": {
+     "type": "string",
+     "description": "Protocolo da contestação."
+    }
+   },
+   "required": [
+    "protocol"
+   ]
+  }
+ },
+ {
+  "name": "webhooks_list",
+  "title": "Listar endpoints de webhook",
+  "description": "Listar endpoints de webhook. Escopo: `WEBHOOK_READ`. Endpoints cadastrados na conta, do mais antigo para o mais novo. O segredo não é devolvido. Doc: https://docs.payzu.com.br/api/conta-hub/get-webhooks",
+  "hint": "read",
+  "method": "get",
+  "path": "/transactions/webhooks",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {}
+  }
+ },
+ {
+  "name": "webhooks_create",
+  "title": "Cadastrar endpoint de webhook",
+  "description": "Cadastrar endpoint de webhook. Escopo: `WEBHOOK_WRITE`. Cadastra um endpoint e devolve o segredo que assina os avisos. O segredo só aparece nesta resposta. Doc: https://docs.payzu.com.br/api/conta-hub/post-webhook",
+  "hint": "add",
+  "method": "post",
+  "path": "/transactions/webhooks",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "url": {
+     "type": "string",
+     "format": "uri",
+     "maxLength": 2048,
+     "description": "URL HTTPS pública do endpoint. Até 2048 caracteres."
+    },
+    "events": {
+     "minItems": 1,
+     "type": "array",
+     "items": {
+      "type": "string",
+      "enum": [
+       "PAYMENT_CREATED",
+       "PAYMENT_PAID",
+       "PAYMENT_REFUNDED",
+       "PAYMENT_EXPIRED",
+       "WITHDRAW_CREATED",
+       "WITHDRAW_COMPLETED",
+       "WITHDRAW_FAILED",
+       "INFRACTION_OPENED",
+       "INFRACTION_CLOSED",
+       "INFRACTION_DEADLINE",
+       "DEPOSIT_RECEIVED",
+       "REFUND_COMPLETED",
+       "REFUND_FAILED",
+       "ACCOUNT_BLOCKED",
+       "ACCOUNT_UNBLOCKED",
+       "INTERNAL_TRANSFER_SENT",
+       "INTERNAL_TRANSFER_RECEIVED",
+       "WITHDRAW_REFUND_RECEIVED"
+      ]
+     },
+     "description": "Eventos que o endpoint recebe. Ao menos um."
+    },
+    "isActive": {
+     "default": true,
+     "type": "boolean",
+     "description": "Se o endpoint recebe avisos."
+    }
+   },
+   "required": [
+    "url",
+    "events"
+   ]
+  }
+ },
+ {
+  "name": "webhooks_update",
+  "title": "Alterar endpoint de webhook",
+  "description": "Alterar endpoint de webhook. Escopo: `WEBHOOK_WRITE`. Altera a URL, os eventos ou o estado do endpoint. Envie ao menos um campo. `isActive: false` para os avisos ao endpoint na hora. Doc: https://docs.payzu.com.br/api/conta-hub/put-webhook",
+  "hint": "change",
+  "method": "put",
+  "path": "/transactions/webhooks/{webhookId}",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "webhookId": {
+     "type": "string",
+     "description": "Identificador do endpoint."
+    },
+    "url": {
+     "type": "string",
+     "format": "uri",
+     "maxLength": 2048,
+     "description": "Nova URL HTTPS pública."
+    },
+    "events": {
+     "minItems": 1,
+     "type": "array",
+     "items": {
+      "type": "string",
+      "enum": [
+       "PAYMENT_CREATED",
+       "PAYMENT_PAID",
+       "PAYMENT_REFUNDED",
+       "PAYMENT_EXPIRED",
+       "WITHDRAW_CREATED",
+       "WITHDRAW_COMPLETED",
+       "WITHDRAW_FAILED",
+       "INFRACTION_OPENED",
+       "INFRACTION_CLOSED",
+       "INFRACTION_DEADLINE",
+       "DEPOSIT_RECEIVED",
+       "REFUND_COMPLETED",
+       "REFUND_FAILED",
+       "ACCOUNT_BLOCKED",
+       "ACCOUNT_UNBLOCKED",
+       "INTERNAL_TRANSFER_SENT",
+       "INTERNAL_TRANSFER_RECEIVED",
+       "WITHDRAW_REFUND_RECEIVED"
+      ]
+     },
+     "description": "Nova lista de eventos. Ao menos um."
+    },
+    "isActive": {
+     "type": "boolean",
+     "description": "`false` para de enviar avisos ao endpoint na hora."
+    }
+   },
+   "required": [
+    "webhookId"
+   ]
+  }
+ },
+ {
+  "name": "webhooks_delete",
+  "title": "Excluir endpoint de webhook",
+  "description": "Excluir endpoint de webhook. Escopo: `WEBHOOK_WRITE`. Exclui o endpoint. Endpoint com entrega registrada não pode ser excluído; desative com `isActive: false`. Doc: https://docs.payzu.com.br/api/conta-hub/delete-webhook",
+  "hint": "change",
+  "method": "delete",
+  "path": "/transactions/webhooks/{webhookId}",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "webhookId": {
+     "type": "string",
+     "description": "Identificador do endpoint."
+    }
+   },
+   "required": [
+    "webhookId"
+   ]
+  }
+ },
+ {
+  "name": "webhooks_rotate_secret",
+  "title": "Rotacionar segredo de webhook",
+  "description": "Rotacionar segredo de webhook. Escopo: `WEBHOOK_WRITE`. Gera um segredo novo para o endpoint e o devolve só nesta resposta. O segredo anterior segue assinando os avisos por 24 horas, em `X-Payzu-Signature-Previous`. Rotacionar de novo nesse prazo, ou trocar a URL do endpoint, encerra na hora a validade do anterior. Doc: https://docs.payzu.com.br/api/conta-hub/post-webhook-rotate-secret",
+  "hint": "change",
+  "method": "post",
+  "path": "/transactions/webhooks/{webhookId}/rotate-secret",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "webhookId": {
+     "type": "string",
+     "description": "Identificador do endpoint."
+    }
+   },
+   "required": [
+    "webhookId"
+   ]
+  }
+ },
+ {
+  "name": "webhook_deliveries_list",
+  "title": "Listar entregas de aviso",
+  "description": "Listar entregas de aviso. Escopo: `WEBHOOK_READ`. Entregas dos avisos da conta, aos webhooks cadastrados e às `callbackUrl` das operações, da mais recente para a mais antiga, paginadas por cursor. Sem o corpo enviado nem a resposta do endpoint, que estão na consulta da entrega. Doc: https://docs.payzu.com.br/api/conta-hub/get-webhook-deliveries",
+  "hint": "read",
+  "method": "get",
+  "path": "/transactions/webhooks/deliveries",
+  "query": [
+   "limit",
+   "cursor",
+   "webhookId",
+   "status",
+   "event"
+  ],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "limit": {
+     "default": 20,
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100,
+     "description": "Itens por página, de 1 a 100."
+    },
+    "cursor": {
+     "type": "string",
+     "description": "`nextCursor` da página anterior."
+    },
+    "webhookId": {
+     "type": "string",
+     "description": "Só as entregas de um webhook cadastrado."
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "PENDING",
+      "DELIVERED",
+      "FAILED",
+      "ABANDONED"
+     ],
+     "description": "Estado da entrega."
+    },
+    "event": {
+     "type": "string",
+     "enum": [
+      "PAYMENT_CREATED",
+      "PAYMENT_PAID",
+      "PAYMENT_REFUNDED",
+      "PAYMENT_EXPIRED",
+      "WITHDRAW_CREATED",
+      "WITHDRAW_COMPLETED",
+      "WITHDRAW_FAILED",
+      "REFUND_COMPLETED",
+      "REFUND_FAILED",
+      "DEPOSIT_RECEIVED",
+      "INFRACTION_OPENED",
+      "INFRACTION_CLOSED",
+      "INFRACTION_DEADLINE",
+      "ACCOUNT_BLOCKED",
+      "ACCOUNT_UNBLOCKED",
+      "INTERNAL_TRANSFER_SENT",
+      "INTERNAL_TRANSFER_RECEIVED",
+      "WITHDRAW_REFUND_RECEIVED",
+      "DEPOSIT_RELEASED"
+     ],
+     "description": "Evento avisado."
+    }
+   }
+  }
+ },
+ {
+  "name": "webhook_deliveries_get",
+  "title": "Consultar entrega de aviso",
+  "description": "Consultar entrega de aviso. Escopo: `WEBHOOK_READ`. Uma entrega, com o corpo enviado e o trecho da resposta do seu endpoint. Entrega de outra conta responde o mesmo `404` de uma inexistente. Doc: https://docs.payzu.com.br/api/conta-hub/get-webhook-delivery",
+  "hint": "read",
+  "method": "get",
+  "path": "/transactions/webhooks/deliveries/{deliveryId}",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "deliveryId": {
+     "type": "string",
+     "description": "Identificador da entrega, o `X-Payzu-Delivery` do aviso."
+    }
+   },
+   "required": [
+    "deliveryId"
+   ]
+  }
+ },
+ {
+  "name": "webhook_deliveries_resend",
+  "title": "Reenviar entrega de aviso",
+  "description": "Reenviar entrega de aviso. Escopo: `WEBHOOK_WRITE`. Manda de novo o mesmo corpo, com o mesmo `X-Payzu-Delivery`, assinado com o segredo atual, e devolve a entrega já com o resultado desta tentativa. Uma entrega `DELIVERED` continua `DELIVERED` mesmo se o reenvio falhar. Cota: 20 reenvios por minuto por conta. Doc: https://docs.payzu.com.br/api/conta-hub/post-webhook-delivery-resend",
+  "hint": "add",
+  "method": "post",
+  "path": "/transactions/webhooks/deliveries/{deliveryId}/resend",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "deliveryId": {
+     "type": "string",
+     "description": "Identificador da entrega, o `X-Payzu-Delivery` do aviso."
+    }
+   },
+   "required": [
+    "deliveryId"
+   ]
+  }
+ },
+ {
+  "name": "callback_secret_get",
+  "title": "Consultar segredo de callback",
+  "description": "Consultar segredo de callback. Escopo: `WEBHOOK_READ`. Diz se a conta já tem segredo de callback. O valor não é devolvido. Doc: https://docs.payzu.com.br/api/conta-hub/get-callback-secret",
+  "hint": "read",
+  "method": "get",
+  "path": "/transactions/callback-secret",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {}
+  }
+ },
+ {
+  "name": "callback_secret_create",
+  "title": "Emitir segredo de callback",
+  "description": "Emitir segredo de callback. Escopo: `WEBHOOK_WRITE`. Emite o segredo da conta que assina os avisos enviados à `callbackUrl` das operações. Sem ele, operação com `callbackUrl` é recusada. Já existindo segredo, responde `409`. Doc: https://docs.payzu.com.br/api/conta-hub/post-callback-secret",
+  "hint": "add",
+  "method": "post",
+  "path": "/transactions/callback-secret",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {}
+  }
+ },
+ {
+  "name": "callback_secret_rotate",
+  "title": "Rotacionar segredo de callback",
+  "description": "Rotacionar segredo de callback. Escopo: `WEBHOOK_WRITE`. Gera um segredo de callback novo. O anterior para de valer na hora. Doc: https://docs.payzu.com.br/api/conta-hub/post-callback-secret-rotate",
+  "hint": "change",
+  "method": "post",
+  "path": "/transactions/callback-secret/rotate",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {}
+  }
+ }
+]

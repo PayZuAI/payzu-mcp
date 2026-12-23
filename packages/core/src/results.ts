@@ -25,16 +25,12 @@ export function ok(data: unknown, stripFields: readonly string[] = ['qrCodeBase6
   };
 }
 
-export function okImage(data: ArrayBuffer, mimeType: string) {
-  return {
-    content: [
-      {
-        type: 'image' as const,
-        data: Buffer.from(data).toString('base64'),
-        mimeType,
-      },
-    ],
-  };
+export function okFile(uri: string, mimeType: string, blob: string) {
+  return { content: [{ type: 'resource' as const, resource: { uri, mimeType, blob } }] };
+}
+
+export function okImage(data: string, mimeType: string) {
+  return { content: [{ type: 'image' as const, data, mimeType }] };
 }
 
 export function toQuery(args: Record<string, unknown>): Record<string, unknown> {

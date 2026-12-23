@@ -155,7 +155,7 @@ function checkRetryLogs(stderr) {
     assert.ok(!ids.has(correlationId));
     ids.add(correlationId);
     batch.forEach((entry, index) => {
-      assert.equal(entry.event, 'pix.http.retry');
+      assert.equal(entry.event, 'payzu-mcp-pix.http.retry');
       assert.equal(entry.method, 'get');
       assert.equal(entry.correlationId, correlationId);
       assert.equal(entry.attempt, index + 1);

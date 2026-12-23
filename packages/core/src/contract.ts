@@ -1,7 +1,8 @@
-import type { AxiosInstance } from 'axios';
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
-import { ADDITIVE, DESTRUCTIVE, READ_ONLY, fail, ok } from './results.js';
+import type { AxiosInstance, AxiosResponse } from 'axios';
+import { createHttp, type Connection } from './http.js';
+import { ADDITIVE, DESTRUCTIVE, READ_ONLY, fail, ok, okFile, okImage } from './results.js';
 
 /** One entry of the `tools.json` that scripts/sync-contract.mjs writes from the published OpenAPI. */
 export interface ContractTool {
@@ -9,24 +10,24 @@ export interface ContractTool {
   title: string;
   description: string;
   hint: 'read' | 'add' | 'change';
-  /** Takes money out of the account: registered only in the local server. */
-  cashOut?: boolean;
+  /** Too sensitive for a shared server: registered only in the local one. */
+  localOnly?: boolean;
   method: 'get' | 'post' | 'put' | 'patch' | 'delete';
   path: string;
   query: string[];
-  idempotent?: boolean;
+  /** Query lists sent as one comma separated value. */
+  joined?: string[];
   /** Multipart field that receives the `{ filename, base64 }` file. */
   file?: string;
-  binary?: boolean;
   inputSchema: { type: 'object'; properties: Record<string, object>; required?: string[] };
 }
 
-export interface ContractServer {
+export interface ContractProduct {
   name: string;
   title: string;
   version: string;
-  instructions: string;
-  tools: readonly ContractTool[];
+  instructions: string[];
+  tools: readonly object[];
 }
 
 type Args = Record<string, unknown>;
@@ -47,6 +48,17 @@ function requestBody(tool: ContractTool, fields: Args): Args | FormData | undefi
   return form;
 }
 
+function toResult({ data, headers }: AxiosResponse<ArrayBuffer>, uri: string) {
+  const bytes = Buffer.from(data);
+  if (bytes.length === 0) return ok({ ok: true });
+  const [type] = String(headers['content-type'] ?? '').split(';');
+  if (type.startsWith('image/')) return okImage(bytes.toString('base64'), type);
+  if (type.endsWith('xml') || type.startsWith('text/')) return ok(bytes.toString());
+  if (!type.endsWith('json')) return okFile(uri, type, bytes.toString('base64'));
+  const body = JSON.parse(bytes.toString());
+  return typeof body?.fileBase64 === 'string' ? okFile(uri, body.contentType, body.fileBase64) : ok(body);
+}
+
 async function callTool(http: AxiosInstance, tool: ContractTool, args: Args) {
   const { properties, required = [] } = tool.inputSchema;
   const unknown = Object.keys(args).filter((key) => !Object.hasOwn(properties, key));
@@ -56,46 +68,49 @@ async function callTool(http: AxiosInstance, tool: ContractTool, args: Args) {
 
   const inPath = new Set([...tool.path.matchAll(/\{(\w+)\}/g)].map(([, key]) => key));
   const isBody = (key: string) => !inPath.has(key) && !tool.query.includes(key) && key !== 'idempotency_key';
-  const { data, headers } = await http.request({
+  const url = tool.path.replace(/\{(\w+)\}/g, (_, key: string) => String(args[key]));
+  const params = Object.entries(pick(args, (key) => tool.query.includes(key)))
+    .map(([key, value]) => [key, tool.joined?.includes(key) && Array.isArray(value) ? value.join(',') : value]);
+  const response = await http.request<ArrayBuffer>({
     method: tool.method,
-    url: tool.path.replace(/\{(\w+)\}/g, (_, key: string) => String(args[key])),
-    params: pick(args, (key) => tool.query.includes(key)),
+    url,
+    params: Object.fromEntries(params),
     data: requestBody(tool, pick(args, isBody)),
+    responseType: 'arraybuffer',
     headers: {
       ...(tool.file && { 'Content-Type': undefined }),
       ...(args.idempotency_key !== undefined && { 'Idempotency-Key': String(args.idempotency_key) }),
     },
-    ...(tool.binary && { responseType: 'arraybuffer' as const }),
   });
-  if (!tool.binary) return ok(data === '' || data === undefined ? { ok: true } : data);
-  const mimeType = String(headers['content-type'] ?? 'application/octet-stream');
-  const blob = Buffer.from(data as ArrayBuffer).toString('base64');
-  return { content: [{ type: 'resource' as const, resource: { uri: `payzu:/${tool.path}`, mimeType, blob } }] };
+  return toResult(response, `payzu:/${url}`);
 }
 
-export function createContractServer(
-  http: AxiosInstance,
-  { tools, instructions, ...info }: ContractServer,
-  { enableCashOut = false }: { enableCashOut?: boolean } = {},
-): Server {
-  const enabled = new Map(tools.filter((tool) => enableCashOut || !tool.cashOut).map((tool) => [tool.name, tool]));
-  const server = new Server(info, { capabilities: { tools: {} }, instructions });
+/** Every operation of a published contract as a tool. `local` adds the ones a shared server must not offer. */
+export function contractServer({ tools, instructions, ...info }: ContractProduct) {
+  const definitions = tools as readonly ContractTool[];
+  const readRoutes = definitions.map((tool) => tool.path);
 
-  server.setRequestHandler(ListToolsRequestSchema, () => ({
-    tools: [...enabled.values()].map(({ name, title, description, hint, inputSchema }) => ({
-      name, title, description, annotations: HINTS[hint], inputSchema,
-    })),
-  }));
+  return (connection: Connection, { local = false }: { local?: boolean } = {}): Server => {
+    const http = createHttp({ name: info.name, version: info.version, readRoutes, ...connection });
+    const enabled = new Map(definitions.filter((tool) => local || !tool.localOnly).map((tool) => [tool.name, tool]));
+    const server = new Server(info, { capabilities: { tools: {} }, instructions: instructions.join(' ') });
 
-  server.setRequestHandler(CallToolRequestSchema, async ({ params }) => {
-    const tool = enabled.get(params.name);
-    if (!tool) return fail(new Error(`Ferramenta desconhecida: ${params.name}.`));
-    try {
-      return await callTool(http, tool, params.arguments ?? {});
-    } catch (error) {
-      return fail(error);
-    }
-  });
+    server.setRequestHandler(ListToolsRequestSchema, () => ({
+      tools: [...enabled.values()].map(({ name, title, description, hint, inputSchema }) => ({
+        name, title, description, annotations: HINTS[hint], inputSchema,
+      })),
+    }));
 
-  return server;
+    server.setRequestHandler(CallToolRequestSchema, async ({ params }) => {
+      const tool = enabled.get(params.name);
+      if (!tool) return fail(new Error(`Ferramenta desconhecida: ${params.name}.`));
+      try {
+        return await callTool(http, tool, params.arguments ?? {});
+      } catch (error) {
+        return fail(error);
+      }
+    });
+
+    return server;
+  };
 }

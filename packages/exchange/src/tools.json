@@ -1,0 +1,461 @@
+[
+ {
+  "name": "api_key_get",
+  "title": "Consultar chave de API",
+  "description": "Consultar chave de API. Doc: https://docs.payzu.com.br/api/cambio/read-api-key",
+  "hint": "read",
+  "method": "get",
+  "path": "/v1/api-key",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {}
+  }
+ },
+ {
+  "name": "balances_get",
+  "title": "Consultar saldos",
+  "description": "Consultar saldos. Doc: https://docs.payzu.com.br/api/cambio/read-balances",
+  "hint": "read",
+  "method": "get",
+  "path": "/v1/balances",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {}
+  }
+ },
+ {
+  "name": "deposit_instructions_get",
+  "title": "Consultar dados para depósito",
+  "description": "Consultar dados para depósito. Doc: https://docs.payzu.com.br/api/cambio/read-deposit-instructions",
+  "hint": "read",
+  "method": "get",
+  "path": "/v1/deposit-instructions",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {}
+  }
+ },
+ {
+  "name": "activity_list",
+  "title": "Listar movimentações",
+  "description": "Listar movimentações. A page may have fewer items than `limit`: keep reading while `nextCursor` is not `null`. Doc: https://docs.payzu.com.br/api/cambio/list-activity",
+  "hint": "read",
+  "method": "get",
+  "path": "/v1/activity",
+  "query": [
+   "kind",
+   "status",
+   "from",
+   "to",
+   "q",
+   "sort",
+   "limit",
+   "cursor"
+  ],
+  "joined": [
+   "kind",
+   "status"
+  ],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "kind": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "enum": [
+       "deposit",
+       "buy",
+       "sell",
+       "withdrawal"
+      ]
+     }
+    },
+    "status": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "enum": [
+       "completed",
+       "processing",
+       "pending",
+       "requote_offered",
+       "exception",
+       "returning",
+       "failed",
+       "expired",
+       "refunded",
+       "cancelled"
+      ]
+     }
+    },
+    "from": {
+     "type": "string",
+     "format": "date-time",
+     "description": "Only items created at or after this instant."
+    },
+    "to": {
+     "type": "string",
+     "format": "date-time",
+     "description": "Only items created before this instant. `from` must not be after `to`."
+    },
+    "q": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 32,
+     "description": "Part of the code of an item."
+    },
+    "sort": {
+     "default": "desc",
+     "type": "string",
+     "enum": [
+      "desc",
+      "asc"
+     ],
+     "description": "Order by creation date: `desc`, newest first, or `asc`."
+    },
+    "limit": {
+     "type": "string",
+     "pattern": "^[1-9]\\d{0,2}$",
+     "description": "Items per page: a string with an integer from 1 to 100. Default: 50."
+    },
+    "cursor": {
+     "type": "string",
+     "minLength": 1,
+     "description": "The `nextCursor` of the previous page. It is only valid with the same filters and the same `sort`."
+    }
+   }
+  }
+ },
+ {
+  "name": "activity_get",
+  "title": "Consultar detalhes da movimentação",
+  "description": "Consultar detalhes da movimentação. Doc: https://docs.payzu.com.br/api/cambio/read-activity-item",
+  "hint": "read",
+  "method": "get",
+  "path": "/v1/activity/{code}",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "code": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 32,
+     "pattern": "^[A-Za-z0-9_-]+$"
+    }
+   },
+   "required": [
+    "code"
+   ]
+  }
+ },
+ {
+  "name": "buys_quote",
+  "title": "Criar cotação de compra",
+  "description": "Criar cotação de compra. Doc: https://docs.payzu.com.br/api/cambio/create-buy-quote",
+  "hint": "add",
+  "method": "post",
+  "path": "/v1/buy-quotes",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "brlAmount": {
+     "type": "string",
+     "description": "Amount of the purchase, in BRL cents. String with a positive integer in minor units, without leading zeros. A JSON number is refused with `invalid_request`."
+    }
+   },
+   "required": [
+    "brlAmount"
+   ]
+  }
+ },
+ {
+  "name": "buys_create",
+  "title": "Criar compra",
+  "description": "Criar compra. Buys USDT with the BRL balance of the account, using a quote that has not expired. Doc: https://docs.payzu.com.br/api/cambio/create-buy",
+  "hint": "change",
+  "localOnly": true,
+  "method": "post",
+  "path": "/v1/buys",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "quoteId": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 64,
+     "pattern": "^[A-Za-z0-9_-]+$"
+    },
+    "network": {
+     "type": "string",
+     "enum": [
+      "TRC20",
+      "ERC20",
+      "BEP20"
+     ]
+    },
+    "idempotency_key": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9_.:-]{1,255}$",
+     "description": "Chave única do pedido. Repetir a chamada com a mesma chave não duplica a operação."
+    }
+   },
+   "required": [
+    "quoteId",
+    "network",
+    "idempotency_key"
+   ]
+  }
+ },
+ {
+  "name": "buys_get",
+  "title": "Consultar detalhes da compra",
+  "description": "Consultar detalhes da compra. Doc: https://docs.payzu.com.br/api/cambio/read-buy",
+  "hint": "read",
+  "method": "get",
+  "path": "/v1/buys/{code}",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "code": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 32,
+     "pattern": "^[A-Za-z0-9_-]+$"
+    }
+   },
+   "required": [
+    "code"
+   ]
+  }
+ },
+ {
+  "name": "withdrawals_quote",
+  "title": "Criar cotação de saque",
+  "description": "Criar cotação de saque. Answers 200 also when the amount is below the minimum, over the available balance or does not cover the fee: check `belowMinimum`, `overAvailable` and `coversFee`. Doc: https://docs.payzu.com.br/api/cambio/create-withdrawal-quote",
+  "hint": "read",
+  "method": "post",
+  "path": "/v1/withdrawal-quotes",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "walletId": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 64,
+     "pattern": "^[A-Za-z0-9_-]+$"
+    },
+    "amount": {
+     "type": "string",
+     "description": "Gross amount of the withdrawal, in USDT minor units: the net amount plus the fee. String with a positive integer in minor units, without leading zeros. A JSON number is refused with `invalid_request`. It must be a multiple of 1000000 units (0.01 USDT).",
+     "pattern": "^[1-9]\\d{0,9}0{6}$"
+    }
+   },
+   "required": [
+    "walletId",
+    "amount"
+   ]
+  }
+ },
+ {
+  "name": "withdrawals_create",
+  "title": "Criar saque",
+  "description": "Criar saque. Doc: https://docs.payzu.com.br/api/cambio/create-withdrawal",
+  "hint": "change",
+  "localOnly": true,
+  "method": "post",
+  "path": "/v1/withdrawals",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "walletId": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 64,
+     "pattern": "^[A-Za-z0-9_-]+$"
+    },
+    "amount": {
+     "type": "string",
+     "description": "Gross amount of the withdrawal, in USDT minor units: the net amount plus the fee. String with a positive integer in minor units, without leading zeros. A JSON number is refused with `invalid_request`. It must be a multiple of 1000000 units (0.01 USDT).",
+     "pattern": "^[1-9]\\d{0,9}0{6}$"
+    },
+    "statedNetAmount": {
+     "type": "string",
+     "description": "Net amount the client expects, the `net` of the withdrawal quote. String with a positive integer in minor units, without leading zeros. A JSON number is refused with `invalid_request`. When it no longer matches, the API answers 409 `stated_net_stale`, with the current values in `details`, and creates no withdrawal."
+    },
+    "idempotency_key": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9_.:-]{1,255}$",
+     "description": "Chave única do pedido. Repetir a chamada com a mesma chave não duplica a operação."
+    }
+   },
+   "required": [
+    "walletId",
+    "amount",
+    "statedNetAmount",
+    "idempotency_key"
+   ]
+  }
+ },
+ {
+  "name": "withdrawals_get",
+  "title": "Consultar detalhes do saque",
+  "description": "Consultar detalhes do saque. Doc: https://docs.payzu.com.br/api/cambio/read-withdrawal",
+  "hint": "read",
+  "method": "get",
+  "path": "/v1/withdrawals/{code}",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "code": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 64,
+     "pattern": "^[A-Za-z0-9_-]+$"
+    }
+   },
+   "required": [
+    "code"
+   ]
+  }
+ },
+ {
+  "name": "wallets_list",
+  "title": "Listar carteiras",
+  "description": "Listar carteiras. Doc: https://docs.payzu.com.br/api/cambio/list-wallets",
+  "hint": "read",
+  "method": "get",
+  "path": "/v1/wallets",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {}
+  }
+ },
+ {
+  "name": "wallets_create",
+  "title": "Criar carteira",
+  "description": "Criar carteira. Doc: https://docs.payzu.com.br/api/cambio/create-wallet",
+  "hint": "add",
+  "localOnly": true,
+  "method": "post",
+  "path": "/v1/wallets",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "label": {
+     "type": "string"
+    },
+    "address": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 128,
+     "pattern": "^[A-Za-z0-9]+$"
+    },
+    "network": {
+     "type": "string",
+     "enum": [
+      "TRC20",
+      "ERC20",
+      "BEP20"
+     ]
+    },
+    "idempotency_key": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9_.:-]{1,255}$",
+     "description": "Chave única do pedido. Repetir a chamada com a mesma chave não duplica a operação."
+    }
+   },
+   "required": [
+    "label",
+    "address",
+    "network",
+    "idempotency_key"
+   ]
+  }
+ },
+ {
+  "name": "wallets_get",
+  "title": "Consultar detalhes da carteira",
+  "description": "Consultar detalhes da carteira. Doc: https://docs.payzu.com.br/api/cambio/read-wallet",
+  "hint": "read",
+  "method": "get",
+  "path": "/v1/wallets/{walletId}",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "walletId": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 64,
+     "pattern": "^[A-Za-z0-9_-]+$"
+    }
+   },
+   "required": [
+    "walletId"
+   ]
+  }
+ },
+ {
+  "name": "wallets_rename",
+  "title": "Renomear carteira",
+  "description": "Renomear carteira. Doc: https://docs.payzu.com.br/api/cambio/rename-wallet",
+  "hint": "change",
+  "method": "patch",
+  "path": "/v1/wallets/{walletId}",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "walletId": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 64,
+     "pattern": "^[A-Za-z0-9_-]+$"
+    },
+    "label": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "walletId",
+    "label"
+   ]
+  }
+ },
+ {
+  "name": "wallets_delete",
+  "title": "Excluir carteira",
+  "description": "Excluir carteira. Doc: https://docs.payzu.com.br/api/cambio/delete-wallet",
+  "hint": "change",
+  "method": "delete",
+  "path": "/v1/wallets/{walletId}",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "walletId": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 64,
+     "pattern": "^[A-Za-z0-9_-]+$"
+    }
+   },
+   "required": [
+    "walletId"
+   ]
+  }
+ }
+]

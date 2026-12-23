@@ -1,5 +1,5 @@
 import type { AxiosInstance } from 'axios';
-import { createHttp } from '@payzu/mcp-core/http.js';
+import { createHttp, type Connection } from '@payzu/mcp-core/http.js';
 import { VERSION } from './version.js';
 
 const READ_ROUTES = [
@@ -11,6 +11,6 @@ const READ_ROUTES = [
     .flatMap((name) => [`/user/${name}`, `/user/${name}/:id`]),
 ];
 
-export function createPixHttp(config: { token: string; baseUrl: string }): AxiosInstance {
-  return createHttp({ product: 'pix', version: VERSION, readRoutes: READ_ROUTES, ...config });
+export function createPixHttp(connection: Connection): AxiosInstance {
+  return createHttp({ name: 'payzu-mcp-pix', version: VERSION, readRoutes: READ_ROUTES, ...connection });
 }

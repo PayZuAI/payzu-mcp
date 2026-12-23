@@ -119,8 +119,7 @@
          "anyOf": [
           {
            "type": "string",
-           "format": "email",
-           "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+           "format": "email"
           },
           {
            "type": "null"
@@ -331,8 +330,7 @@
       "email": {
        "type": "string",
        "maxLength": 255,
-       "format": "email",
-       "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+       "format": "email"
       },
       "phone": {
        "type": [
@@ -1027,7 +1025,7 @@
   "title": "Estornar uma fatura",
   "description": "Estornar uma fatura. Confira o pagamento mais recente com status paid. A API aceita estorno integral de cartão ou Pix. Se o pagamento for por boleto, a API retorna 422 com PZ400 e não cria um estorno. Doc: https://docs.payzu.com.br/api/gateway/refund-merchant-invoice",
   "hint": "change",
-  "cashOut": true,
+  "localOnly": true,
   "method": "post",
   "path": "/v2/invoices/{invoice_id}/refunds",
   "query": [],
@@ -3088,7 +3086,6 @@
      "type": "string",
      "maxLength": 255,
      "format": "email",
-     "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
      "description": "Filtra pelo e-mail do cliente."
     },
     "subscription_status": {
@@ -3150,7 +3147,6 @@
      "type": "string",
      "maxLength": 255,
      "format": "email",
-     "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
      "description": "E-mail."
     },
     "phone": {
@@ -3305,7 +3301,6 @@
      "type": "string",
      "maxLength": 255,
      "format": "email",
-     "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
      "description": "E-mail."
     },
     "phone": {
@@ -3931,7 +3926,6 @@
   "method": "get",
   "path": "/v2/disputes/{dispute_id}/document",
   "query": [],
-  "binary": true,
   "inputSchema": {
    "type": "object",
    "properties": {
@@ -3997,7 +3991,7 @@
   "title": "Aceitar uma contestação",
   "description": "Aceitar uma contestação. Doc: https://docs.payzu.com.br/api/gateway/accept-merchant-chargeback",
   "hint": "change",
-  "cashOut": true,
+  "localOnly": true,
   "method": "post",
   "path": "/v2/disputes/{dispute_id}/acceptances",
   "query": [],
