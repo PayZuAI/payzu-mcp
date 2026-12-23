@@ -15,15 +15,18 @@ const upstream = { status: 200, calls: [] };
 const form = (path, body) => fetch(BASE + path, { method: 'POST', body: new URLSearchParams(body), redirect: 'manual' });
 const json = (path) => fetch(BASE + path).then((res) => res.json());
 
-const mcp = ({ prefix }, authorization, method, params = {}) => fetch(`${BASE}${prefix}/mcp`, {
+const rpc = (method, params = {}) => ({ jsonrpc: '2.0', id: 1, method, params });
+
+const post = ({ prefix }, authorization, body) => fetch(`${BASE}${prefix}/mcp`, {
   method: 'POST',
   headers: {
     'content-type': 'application/json',
     accept: 'application/json, text/event-stream',
     ...(authorization && { authorization }),
   },
-  body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
+  body: JSON.stringify(body),
 });
+const mcp = (product, authorization, method, params) => post(product, authorization, rpc(method, params));
 
 async function result(response) {
   const line = (await response.text()).split('\n').find((text) => text.startsWith('data: '));
@@ -116,10 +119,12 @@ async function checkTools(product, sealed) {
     assert.equal(upstream.calls[0].authorization, authorization, key);
   }
   upstream.calls.length = 0;
+  const batch = Array(2).fill(rpc('tools/call', { name: probe, arguments: {} }));
+  assert.equal((await post(product, sealed, batch)).status, 400, `${key}: vários pedidos numa chamada só`);
   for (const name of localOnly) {
     assert.equal((await result(await mcp(product, sealed, 'tools/call', { name, arguments: {} }))).isError, true, name);
   }
-  assert.equal(upstream.calls.length, 0, `${key}: função só local não pode chamar a API`);
+  assert.equal(upstream.calls.length, 0, `${key}: vários pedidos numa chamada só e função só local não podem chamar a API`);
 }
 
 /**

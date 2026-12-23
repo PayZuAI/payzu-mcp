@@ -8,21 +8,21 @@ import { createOauthRouter, resolveAuthorization, type OauthConfig } from './oau
 
 const BRAND_IMAGES = ['logo.png', 'logo-dark.png', 'bg.jpg', 'bg-dark.jpg'];
 
+const refuse = (res: express.Response, status: number, code: number, message: string) => {
+  res.status(status).json({ jsonrpc: '2.0', error: { code, message }, id: null });
+};
+
 async function handleMcp(config: OauthConfig, req: express.Request, res: express.Response) {
   const { brand, product } = config;
   const authorization = resolveAuthorization(config, req.get('authorization'));
   if (!authorization) {
-    res
-      .status(401)
-      .set('WWW-Authenticate', `Bearer resource_metadata="${brand.publicUrl}/.well-known/oauth-protected-resource${product.prefix}"`)
-      .json({
-        jsonrpc: '2.0',
-        error: {
-          code: -32001,
-          message: `Missing or invalid credentials. Authenticate via OAuth or send "Authorization: ${product.credential.scheme} <credential>" (${product.credential.helpUrl}).`,
-        },
-        id: null,
-      });
+    res.set('WWW-Authenticate', `Bearer resource_metadata="${brand.publicUrl}/.well-known/oauth-protected-resource${product.prefix}"`);
+    refuse(res, 401, -32001, `Missing or invalid credentials. Authenticate via OAuth or send "Authorization: ${product.credential.scheme} <credential>" (${product.credential.helpUrl}).`);
+    return;
+  }
+  // The rate limit counts HTTP requests, and every client reaches the API from one IP: a batch would spend the share of all.
+  if (Array.isArray(req.body)) {
+    refuse(res, 400, -32600, 'Batches are not accepted. Send one message per request.');
     return;
   }
 
@@ -39,22 +39,12 @@ async function handleMcp(config: OauthConfig, req: express.Request, res: express
     await transport.handleRequest(req, res, req.body);
   } catch (err) {
     process.stderr.write(`[${brand.key}-mcp] ${product.key} request error: ${err instanceof Error ? err.message : String(err)}\n`);
-    if (!res.headersSent) {
-      res.status(500).json({
-        jsonrpc: '2.0',
-        error: { code: -32603, message: 'Internal server error' },
-        id: null,
-      });
-    }
+    if (!res.headersSent) refuse(res, 500, -32603, 'Internal server error');
   }
 }
 
 const methodNotAllowed = (_req: express.Request, res: express.Response) => {
-  res.status(405).json({
-    jsonrpc: '2.0',
-    error: { code: -32000, message: 'Method not allowed. This server is stateless: send a POST.' },
-    id: null,
-  });
+  refuse(res, 405, -32000, 'Method not allowed. This server is stateless: send a POST.');
 };
 
 /** Serves every product of a brand, with its consent page. `assetsDir` holds the images of the brand. */
