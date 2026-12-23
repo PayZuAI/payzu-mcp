@@ -75,6 +75,8 @@ function escapeHtml(value: string): string {
   return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
+const CHECK_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+
 function consentPage({ title, prefix, permissions, credential }: Product, params: Record<string, string>, clientName?: string, error?: string): string {
   const hidden = Object.entries(params)
     .map(([name, value]) => `<input type="hidden" name="${escapeHtml(name)}" value="${escapeHtml(value)}">`)
@@ -320,9 +322,7 @@ function consentPage({ title, prefix, permissions, credential }: Product, params
       <h1>Conectar sua conta</h1>
       <p class="sub">${requester} está pedindo acesso à sua conta ${title}. Com a sua autorização, ele poderá:</p>
       <ul class="perms">
-        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Criar e consultar cobranças Pix</li>
-        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Ver saldo, transações e relatórios</li>
-        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Acompanhar callbacks e infrações</li>
+        ${permissions.map((permission) => `<li>${CHECK_ICON}${permission}</li>`).join('\n        ')}
       </ul>
       ${redirectHost ? `<p class="dest">Ao autorizar, você retorna para <strong>${escapeHtml(redirectHost)}</strong>. Só continue se foi você quem iniciou esta conexão.</p>` : ''}
       ${error ? `<div class="err">${error}</div>` : ''}

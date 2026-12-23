@@ -14,8 +14,8 @@ const CASH_OUT = {
   gateway: ['invoices_refund', 'disputes_accept'],
 };
 const PRODUCTS = [
-  { key: 'pix', prefix: '', account: '/pix-api/user', probe: 'account_balance', count: 46 },
-  { key: 'gateway', prefix: '/gateway', account: '/gateway-api/v2/account', probe: 'account_get', count: 61 },
+  { key: 'pix', prefix: '', account: '/pix-api/user', probe: 'account_balance', count: 46, permission: 'Criar e consultar cobranças Pix' },
+  { key: 'gateway', prefix: '/gateway', account: '/gateway-api/v2/account', probe: 'account_get', count: 61, permission: 'Criar e consultar faturas, links, planos e assinaturas' },
 ];
 
 const upstream = { status: 200, calls: [] };
@@ -90,6 +90,7 @@ async function connect({ key, prefix, account }) {
   const html = await page.text();
   assert.equal(page.status, 200);
   assert.ok(html.includes(`action="${prefix}/authorize"`) && !html.includes('<b>Smoke</b>'));
+  assert.deepEqual(PRODUCTS.filter(({ permission }) => html.includes(permission)).map((product) => product.key), [key], 'permissões de outro produto');
 
   const consent = { ...request, token: `fixture-${key}` };
   upstream.status = 401;
