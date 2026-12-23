@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { AxiosInstance } from 'axios';
-import { ok, fail, docBase, toQuery, DESTRUCTIVE, READ_ONLY } from '../utils.js';
+import { ok, fail, toQuery, DESTRUCTIVE, READ_ONLY } from '@payzu/mcp-core/results.js';
+import { docBase } from '../docs.js';
 import { Document, Limit, Page, SortDirection } from '../schemas.js';
 
 const MAX_ATTACHMENTS_TOTAL_BYTES = 10 * 1024 * 1024;

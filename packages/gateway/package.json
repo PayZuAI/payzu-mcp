@@ -1,0 +1,52 @@
+{
+  "name": "@payzu/mcp-gateway",
+  "version": "0.1.0",
+  "description": "MCP server for the PayZu Gateway API. 63 tools: invoices, payment links, plans, subscriptions, customers, disputes, currencies and webhooks.",
+  "type": "module",
+  "bin": {
+    "payzu-mcp-gateway": "dist/index.js"
+  },
+  "main": "./dist/index.js",
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc && node ../../scripts/build.mjs src/index.ts",
+    "dev": "tsx watch --clear-screen=false src/index.ts",
+    "start": "node dist/index.js",
+    "test:smoke": "node scripts/smoke.mjs"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "payzu",
+    "gateway",
+    "payments",
+    "subscriptions",
+    "fintech"
+  ],
+  "homepage": "https://docs.payzu.com.br/docs/gateway/sobre",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/PayZuAI/payzu-mcp.git",
+    "directory": "packages/gateway"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.0",
+    "axios": "^1.23.0",
+    "envalid": "^8.1.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.1",
+    "tsx": "^4.21.0",
+    "typescript": "^5.6.3"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

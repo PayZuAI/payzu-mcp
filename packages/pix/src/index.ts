@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
-import { createHttp } from './client.js';
+import { createPixHttp } from './client.js';
 import { createServer } from './server.js';
 import { env } from './env.js';
 import { VERSION } from './version.js';
 
 async function main() {
   process.stderr.write(`[payzu-mcp-pix] starting v${VERSION}\n`);
-  const http = createHttp({ token: env.PAYZU_TOKEN, baseUrl: env.PAYZU_API_URL });
+  const http = createPixHttp({ token: env.PAYZU_TOKEN, baseUrl: env.PAYZU_API_URL });
   const server = createServer(http, { enableCashOut: true });
   const transport = new StdioServerTransport();
   await server.connect(transport);

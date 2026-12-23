@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { AxiosInstance } from 'axios';
-import { ok, fail, docBase, SECRET_ONCE, ADDITIVE, DESTRUCTIVE, READ_ONLY } from '../utils.js';
+import { ok, fail, ADDITIVE, DESTRUCTIVE, READ_ONLY } from '@payzu/mcp-core/results.js';
+import { docBase, SECRET_ONCE } from '../docs.js';
 import { WebhookEvent } from '../schemas.js';
 
 const Events = z

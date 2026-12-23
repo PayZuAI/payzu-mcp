@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { AxiosInstance } from 'axios';
-import { ok, fail, docBase, toQuery, READ_ONLY } from '../utils.js';
+import { ok, fail, toQuery, READ_ONLY } from '@payzu/mcp-core/results.js';
+import { docBase } from '../docs.js';
 import { Limit } from '../schemas.js';
 
 const allowlistFilters = {

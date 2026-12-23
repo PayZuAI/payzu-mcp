@@ -12,6 +12,11 @@
     "isolatedModules": true,
     "verbatimModuleSyntax": false,
     "declaration": true,
-    "sourceMap": true
+    "sourceMap": true,
+    "paths": {
+      "@payzu/mcp-core/*": ["./packages/core/src/*"],
+      "@payzu/mcp-pix/*": ["./packages/pix/src/*"],
+      "@payzu/mcp-gateway/*": ["./packages/gateway/src/*"]
+    }
   }
 }

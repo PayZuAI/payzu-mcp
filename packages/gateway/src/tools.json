@@ -1,0 +1,4518 @@
+[
+ {
+  "name": "account_get",
+  "title": "Consultar a conta",
+  "description": "Consultar a conta. Doc: https://docs.payzu.com.br/api/gateway/api-key-auth",
+  "hint": "read",
+  "method": "get",
+  "path": "/v2/account",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {}
+  }
+ },
+ {
+  "name": "settings_get",
+  "title": "Consultar as configurações",
+  "description": "Consultar as configurações. Doc: https://docs.payzu.com.br/api/gateway/get-merchant-settings",
+  "hint": "read",
+  "method": "get",
+  "path": "/v2/settings",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {}
+  }
+ },
+ {
+  "name": "settings_update",
+  "title": "Alterar as configurações",
+  "description": "Alterar as configurações. Doc: https://docs.payzu.com.br/api/gateway/update-merchant-settings",
+  "hint": "change",
+  "method": "patch",
+  "path": "/v2/settings",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "invoice_days_before": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 40,
+     "description": "Dias de antecedência com que a fatura do próximo ciclo é gerada."
+    },
+    "grace_days": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 30,
+     "description": "Carência, em dias; exige a Recorrência ligada."
+    },
+    "refund_cancels_subscription": {
+     "type": "boolean",
+     "description": "Indica se o estorno de uma fatura de assinatura cancela a assinatura quando o pedido não diz."
+    },
+    "display_name": {
+     "anyOf": [
+      {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 120
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Nome de exibição da conta."
+    },
+    "checkout": {
+     "type": "object",
+     "properties": {
+      "logo_url": {
+       "anyOf": [
+        {
+         "type": "string",
+         "minLength": 1
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "brand_color": {
+       "anyOf": [
+        {
+         "type": "string",
+         "pattern": "^#[0-9A-Fa-f]{6}$"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "site_url": {
+       "anyOf": [
+        {
+         "type": "string",
+         "minLength": 1
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "support": {
+       "type": "object",
+       "properties": {
+        "whatsapp": {
+         "anyOf": [
+          {
+           "type": "string",
+           "pattern": "^\\d{10,11}$"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "email": {
+         "anyOf": [
+          {
+           "type": "string",
+           "format": "email",
+           "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "phone": {
+         "anyOf": [
+          {
+           "type": "string",
+           "pattern": "^\\d{10,11}$"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        }
+       },
+       "additionalProperties": false
+      }
+     },
+     "additionalProperties": false,
+     "description": "Marca da conta na página de pagamento e nos e-mails; no PATCH só os campos enviados mudam."
+    },
+    "notifications": {
+     "type": "object",
+     "propertyNames": {
+      "type": "string"
+     },
+     "additionalProperties": {},
+     "description": "Os oito momentos dos avisos ao pagador; no PATCH, envie só o que muda."
+    },
+    "idempotency_key": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 255,
+     "pattern": "^[!-~]+$",
+     "description": "Chave única do pedido. Repetir a chamada com a mesma chave não duplica a operação."
+    }
+   }
+  }
+ },
+ {
+  "name": "invoices_search",
+  "title": "Buscar faturas",
+  "description": "Buscar faturas. Doc: https://docs.payzu.com.br/api/gateway/search-merchant-invoices",
+  "hint": "read",
+  "method": "post",
+  "path": "/v2/invoices/search",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "cursor": {
+     "type": "string",
+     "description": "Cursor da paginação."
+    },
+    "limit": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100,
+     "description": "Quantidade máxima de itens por página.",
+     "default": 20
+    },
+    "created_from": {
+     "type": "string",
+     "description": "Criados a partir deste dia, no horário de Brasília.",
+     "format": "date"
+    },
+    "created_to": {
+     "type": "string",
+     "description": "Criados até este dia, no horário de Brasília.",
+     "format": "date"
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "pending",
+      "paid",
+      "canceled",
+      "expired",
+      "refunded",
+      "chargedback"
+     ],
+     "description": "Filtra pelo status da fatura."
+    },
+    "payment_method": {
+     "type": "string",
+     "enum": [
+      "credit_card",
+      "pix",
+      "boleto"
+     ],
+     "description": "Faturas com alguma tentativa neste meio de pagamento."
+    },
+    "customer_id": {
+     "type": "string",
+     "minLength": 1,
+     "description": "Filtra pelo ID do cliente."
+    },
+    "subscription_id": {
+     "type": "string",
+     "minLength": 1,
+     "description": "Filtra pelo ID da assinatura."
+    },
+    "payment_link_id": {
+     "type": "string",
+     "minLength": 1,
+     "description": "Filtra pelo ID do link de pagamento."
+    },
+    "external_reference": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 120,
+     "description": "Filtra pela referência externa."
+    },
+    "due_from": {
+     "type": "string",
+     "description": "Vencimento a partir deste dia, no horário de Brasília.",
+     "format": "date"
+    },
+    "due_to": {
+     "type": "string",
+     "description": "Vencimento até este dia, no horário de Brasília.",
+     "format": "date"
+    },
+    "paid_from": {
+     "type": "string",
+     "description": "Pagas a partir deste dia, no horário de Brasília.",
+     "format": "date"
+    },
+    "paid_to": {
+     "type": "string",
+     "description": "Pagas até este dia, no horário de Brasília.",
+     "format": "date"
+    },
+    "updated_from": {
+     "type": "string",
+     "description": "Inclua alterações a partir deste dia, no horário de Brasília.",
+     "format": "date"
+    },
+    "updated_to": {
+     "type": "string",
+     "description": "Alteradas até este dia, no horário de Brasília.",
+     "format": "date"
+    },
+    "query": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 120,
+     "description": "Busca textual livre."
+    }
+   }
+  }
+ },
+ {
+  "name": "invoices_get",
+  "title": "Consultar uma fatura",
+  "description": "Consultar uma fatura. Doc: https://docs.payzu.com.br/api/gateway/get-merchant-invoice",
+  "hint": "read",
+  "method": "get",
+  "path": "/v2/invoices/{invoice_id}",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "invoice_id": {
+     "type": "string",
+     "description": "ID da fatura."
+    }
+   },
+   "required": [
+    "invoice_id"
+   ]
+  }
+ },
+ {
+  "name": "invoices_create",
+  "title": "Criar uma fatura",
+  "description": "Criar uma fatura. Doc: https://docs.payzu.com.br/api/gateway/create-merchant-invoice",
+  "hint": "add",
+  "method": "post",
+  "path": "/v2/invoices",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "customer_id": {
+     "anyOf": [
+      {
+       "type": "string",
+       "minLength": 1
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "ID de um cliente cadastrado."
+    },
+    "customer": {
+     "type": "object",
+     "properties": {
+      "name": {
+       "type": "string",
+       "minLength": 2,
+       "maxLength": 120
+      },
+      "email": {
+       "type": "string",
+       "maxLength": 255,
+       "format": "email",
+       "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+      },
+      "phone": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "birth_date": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "document": {
+       "type": "string",
+       "minLength": 1
+      },
+      "address": {
+       "anyOf": [
+        {
+         "type": "object",
+         "properties": {
+          "street": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 200
+          },
+          "number": {
+           "anyOf": [
+            {
+             "type": "string",
+             "maxLength": 30
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "complement": {
+           "anyOf": [
+            {
+             "type": "string",
+             "maxLength": 120
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "district": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 120
+          },
+          "city": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 120
+          },
+          "state": {
+           "type": "string",
+           "minLength": 2,
+           "maxLength": 2
+          },
+          "zip_code": {
+           "type": "string"
+          },
+          "country": {
+           "type": "string",
+           "minLength": 2,
+           "maxLength": 2
+          },
+          "is_primary": {
+           "type": "boolean"
+          }
+         },
+         "required": [
+          "street",
+          "district",
+          "city",
+          "state",
+          "zip_code"
+         ]
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "metadata": {
+       "anyOf": [
+        {
+         "type": "object",
+         "propertyNames": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+         },
+         "additionalProperties": {
+          "type": "string",
+          "maxLength": 500
+         }
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "document_type": {
+       "type": "string",
+       "enum": [
+        "cpf",
+        "cnpj"
+       ]
+      }
+     },
+     "required": [
+      "name",
+      "email",
+      "document"
+     ],
+     "description": "Dados de quem paga, no lugar de customer_id."
+    },
+    "description": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 255,
+     "description": "Descrição da fatura, que o cliente vê."
+    },
+    "external_reference": {
+     "anyOf": [
+      {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 120
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Sua referência da fatura, como o número do pedido."
+    },
+    "currency": {
+     "default": "BRL",
+     "type": "string",
+     "enum": [
+      "BRL",
+      "AED",
+      "AFN",
+      "ALL",
+      "AMD",
+      "AOA",
+      "ARS",
+      "AUD",
+      "AWG",
+      "BBD",
+      "BDT",
+      "BGN",
+      "BHD",
+      "BIF",
+      "BMD",
+      "BND",
+      "BOB",
+      "BSD",
+      "BTN",
+      "BWP",
+      "BYN",
+      "BZD",
+      "CAD",
+      "CDF",
+      "CHF",
+      "CLF",
+      "CLP",
+      "CNH",
+      "CNY",
+      "COP",
+      "COU",
+      "CRC",
+      "CUP",
+      "CVE",
+      "CZK",
+      "DJF",
+      "DKK",
+      "DOP",
+      "DZD",
+      "EGP",
+      "ERN",
+      "ETB",
+      "EUR",
+      "FJD",
+      "FKP",
+      "GBP",
+      "GEL",
+      "GHS",
+      "GIP",
+      "GMD",
+      "GNF",
+      "GTQ",
+      "GYD",
+      "HKD",
+      "HNL",
+      "HTG",
+      "HUF",
+      "IDR",
+      "ILS",
+      "INR",
+      "IQD",
+      "IRR",
+      "ISK",
+      "JMD",
+      "JOD",
+      "JPY",
+      "KES",
+      "KGS",
+      "KHR",
+      "KMF",
+      "KRW",
+      "KWD",
+      "KYD",
+      "KZT",
+      "LAK",
+      "LBP",
+      "LKR",
+      "LRD",
+      "LSL",
+      "LYD",
+      "MAD",
+      "MDL",
+      "MGA",
+      "MKD",
+      "MMK",
+      "MNT",
+      "MOP",
+      "MRO",
+      "MRU",
+      "MUR",
+      "MVR",
+      "MWK",
+      "MXN",
+      "MYR",
+      "MZN",
+      "NAD",
+      "NGN",
+      "NIO",
+      "NOK",
+      "NPR",
+      "NZD",
+      "OMR",
+      "PAB",
+      "PEN",
+      "PGK",
+      "PHP",
+      "PKR",
+      "PLN",
+      "PYG",
+      "QAR",
+      "RON",
+      "RSD",
+      "RUB",
+      "RWF",
+      "SAR",
+      "SBD",
+      "SCR",
+      "SDG",
+      "SDR",
+      "SEK",
+      "SGD",
+      "SHP",
+      "SLL",
+      "SOS",
+      "SRD",
+      "SSP",
+      "STN",
+      "SVC",
+      "SYP",
+      "SZL",
+      "THB",
+      "TJS",
+      "TMT",
+      "TND",
+      "TOP",
+      "TRY",
+      "TTD",
+      "TWD",
+      "TZS",
+      "UAH",
+      "UGX",
+      "USD",
+      "UYU",
+      "UZS",
+      "VES",
+      "VND",
+      "VUV",
+      "WST",
+      "XAF",
+      "XAU",
+      "XCD",
+      "XCG",
+      "XOF",
+      "XPF",
+      "YER",
+      "ZAR",
+      "ZMW"
+     ],
+     "description": "Moeda da fatura."
+    },
+    "items": {
+     "minItems": 1,
+     "maxItems": 50,
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "description": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+       },
+       "name": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+       },
+       "sku": {
+        "anyOf": [
+         {
+          "type": "string",
+          "maxLength": 100
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "amount": {
+        "type": "integer",
+        "exclusiveMinimum": 0
+       },
+       "unit_price": {
+        "type": "integer",
+        "exclusiveMinimum": 0
+       },
+       "quantity": {
+        "default": 1,
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 10000
+       }
+      }
+     },
+     "description": "Itens da fatura."
+    },
+    "amount": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "Valor da fatura, já com o desconto, em centavos."
+    },
+    "total_discount": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "Desconto da fatura, em centavos."
+    },
+    "payment_methods": {
+     "minItems": 1,
+     "type": "array",
+     "items": {
+      "type": "string",
+      "enum": [
+       "credit_card",
+       "pix",
+       "boleto"
+      ]
+     },
+     "description": "Meios de pagamento aceitos."
+    },
+    "payment_settings": {
+     "type": "object",
+     "properties": {
+      "accepted_methods": {
+       "minItems": 1,
+       "type": "array",
+       "items": {
+        "type": "string",
+        "enum": [
+         "credit_card",
+         "pix",
+         "boleto"
+        ]
+       }
+      },
+      "credit_card": {
+       "anyOf": [
+        {
+         "type": "object",
+         "properties": {
+          "max_installments": {
+           "type": "integer",
+           "minimum": 1,
+           "maximum": 12
+          }
+         }
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "boleto": {
+       "anyOf": [
+        {
+         "type": "object",
+         "properties": {
+          "due_days": {
+           "type": "integer",
+           "minimum": 1,
+           "maximum": 30
+          }
+         }
+        },
+        {
+         "type": "null"
+        }
+       ]
+      }
+     },
+     "required": [
+      "accepted_methods"
+     ],
+     "description": "Como a fatura pode ser paga."
+    },
+    "max_installments": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 12,
+     "description": "Máximo de parcelas no cartão."
+    },
+    "boleto_due_days": {
+     "anyOf": [
+      {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 30
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Dias até o vencimento do boleto gerado."
+    },
+    "due_at": {
+     "type": "string",
+     "format": "date-time",
+     "description": "Vencimento mostrado ao cliente."
+    },
+    "expires_at": {
+     "type": "string",
+     "format": "date-time",
+     "description": "Data de expiração."
+    },
+    "billing": {
+     "type": "object",
+     "properties": {
+      "due_at": {
+       "type": "string",
+       "format": "date-time"
+      },
+      "expires_at": {
+       "type": "string",
+       "format": "date-time"
+      }
+     },
+     "description": "Prazos da fatura."
+    },
+    "redirect_url": {
+     "anyOf": [
+      {
+       "type": "string",
+       "minLength": 1
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Endereço para redirecionar o cliente após o pagamento."
+    },
+    "cancel_url": {
+     "anyOf": [
+      {
+       "type": "string",
+       "minLength": 1
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Página que o comprador vê ao desistir do pagamento."
+    },
+    "soft_descriptor": {
+     "anyOf": [
+      {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 13,
+       "pattern": "^[0-9 ]*[A-Za-z][A-Za-z0-9 ]*$"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Nome da loja que aparece na fatura do cartão, a menos que o pagamento informe outro nome. Use de 1 a 13 caracteres, com pelo menos uma letra. São aceitos números, espaços e letras sem acento."
+    },
+    "metadata": {
+     "anyOf": [
+      {
+       "type": "object",
+       "propertyNames": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 40
+       },
+       "additionalProperties": {
+        "type": "string",
+        "maxLength": 500
+       }
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Dados adicionais do seu sistema, como o código da filial."
+    },
+    "idempotency_key": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 255,
+     "pattern": "^[!-~]+$",
+     "description": "Chave única do pedido. Repetir a chamada com a mesma chave não duplica a operação."
+    }
+   },
+   "required": [
+    "description",
+    "idempotency_key"
+   ]
+  }
+ },
+ {
+  "name": "invoices_pay",
+  "title": "Pagar uma fatura",
+  "description": "Pagar uma fatura. Doc: https://docs.payzu.com.br/api/gateway/pay-merchant-invoice",
+  "hint": "change",
+  "method": "post",
+  "path": "/v2/invoices/{invoice_id}/payments",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "invoice_id": {
+     "type": "string",
+     "description": "ID da fatura."
+    },
+    "method": {
+     "type": "string",
+     "enum": [
+      "credit_card",
+      "pix",
+      "boleto"
+     ],
+     "description": "Meio de pagamento da tentativa."
+    },
+    "installments": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 12,
+     "description": "Número de parcelas."
+    },
+    "saved_card_id": {
+     "type": "string",
+     "minLength": 1,
+     "description": "ID do cartão salvo do cliente para pagar."
+    },
+    "soft_descriptor": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 13,
+     "description": "Nome para este pagamento. Se enviar também credit_card.soft_descriptor, o nome do cartão terá prioridade. Use de 1 a 13 caracteres, com pelo menos uma letra. São aceitos números, espaços e letras sem acento.",
+     "pattern": "^[0-9 ]*[A-Za-z][A-Za-z0-9 ]*$"
+    },
+    "pix": {
+     "type": "object",
+     "properties": {
+      "expires_in": {
+       "type": "integer",
+       "minimum": 60,
+       "maximum": 2592000
+      }
+     },
+     "description": "Pix da tentativa."
+    },
+    "idempotency_key": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 255,
+     "pattern": "^[!-~]+$",
+     "description": "Chave única do pedido. Repetir a chamada com a mesma chave não duplica a operação."
+    }
+   },
+   "required": [
+    "invoice_id",
+    "method",
+    "idempotency_key"
+   ]
+  }
+ },
+ {
+  "name": "invoices_notify",
+  "title": "Enviar uma fatura ao cliente",
+  "description": "Enviar uma fatura ao cliente. Doc: https://docs.payzu.com.br/api/gateway/send-merchant-invoice-notification",
+  "hint": "add",
+  "method": "post",
+  "path": "/v2/invoices/{invoice_id}/notifications",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "invoice_id": {
+     "type": "string",
+     "description": "ID da fatura."
+    },
+    "channel": {
+     "type": "string",
+     "enum": [
+      "email",
+      "sms"
+     ],
+     "description": "Use sms para enviar por mensagem de texto ou email para enviar por e-mail."
+    },
+    "idempotency_key": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 255,
+     "pattern": "^[!-~]+$",
+     "description": "Chave única do pedido. Repetir a chamada com a mesma chave não duplica a operação."
+    }
+   },
+   "required": [
+    "invoice_id"
+   ]
+  }
+ },
+ {
+  "name": "invoices_cancel",
+  "title": "Cancelar uma fatura",
+  "description": "Cancelar uma fatura. Doc: https://docs.payzu.com.br/api/gateway/cancel-merchant-invoice",
+  "hint": "change",
+  "method": "post",
+  "path": "/v2/invoices/{invoice_id}/cancellations",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "invoice_id": {
+     "type": "string",
+     "description": "ID da fatura."
+    },
+    "note": {
+     "anyOf": [
+      {
+       "type": "string",
+       "maxLength": 255
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Observação sobre o cancelamento da fatura, com até 255 caracteres."
+    },
+    "idempotency_key": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 255,
+     "pattern": "^[!-~]+$",
+     "description": "Chave única do pedido. Repetir a chamada com a mesma chave não duplica a operação."
+    }
+   },
+   "required": [
+    "invoice_id"
+   ]
+  }
+ },
+ {
+  "name": "invoices_refund",
+  "title": "Estornar uma fatura",
+  "description": "Estornar uma fatura. Confira o pagamento mais recente com status paid. A API aceita estorno integral de cartão ou Pix. Se o pagamento for por boleto, a API retorna 422 com PZ400 e não cria um estorno. Doc: https://docs.payzu.com.br/api/gateway/refund-merchant-invoice",
+  "hint": "change",
+  "cashOut": true,
+  "method": "post",
+  "path": "/v2/invoices/{invoice_id}/refunds",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "invoice_id": {
+     "type": "string",
+     "description": "ID da fatura."
+    },
+    "cancels_subscription": {
+     "type": "boolean",
+     "description": "Em faturas recorrentes, envie true para cancelar também a assinatura ou false para mantê-la."
+    },
+    "idempotency_key": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 255,
+     "pattern": "^[!-~]+$",
+     "description": "Chave única do pedido. Repetir a chamada com a mesma chave não duplica a operação."
+    }
+   },
+   "required": [
+    "invoice_id",
+    "idempotency_key"
+   ]
+  }
+ },
+ {
+  "name": "payments_list",
+  "title": "Listar pagamentos",
+  "description": "Listar pagamentos. Doc: https://docs.payzu.com.br/api/gateway/list-merchant-payments",
+  "hint": "read",
+  "method": "get",
+  "path": "/v2/payments",
+  "query": [
+   "cursor",
+   "limit",
+   "created_from",
+   "created_to",
+   "status",
+   "method",
+   "invoice_id",
+   "customer_id"
+  ],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "cursor": {
+     "type": "string",
+     "description": "Cursor retornado em next_cursor na página anterior."
+    },
+    "limit": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100,
+     "default": 20,
+     "description": "Quantidade máxima de itens por página."
+    },
+    "created_from": {
+     "type": "string",
+     "format": "date",
+     "description": "Criados a partir deste dia, no horário de Brasília."
+    },
+    "created_to": {
+     "type": "string",
+     "format": "date",
+     "description": "Criados até este dia, no horário de Brasília."
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "pending",
+      "processing",
+      "paid",
+      "failed",
+      "expired",
+      "error",
+      "canceled",
+      "refund_requested",
+      "refunded",
+      "chargedback"
+     ],
+     "description": "Status da tentativa de pagamento."
+    },
+    "method": {
+     "type": "string",
+     "enum": [
+      "credit_card",
+      "pix",
+      "boleto"
+     ],
+     "description": "Meio de pagamento."
+    },
+    "invoice_id": {
+     "type": "string",
+     "minLength": 1,
+     "description": "Filtra pela fatura."
+    },
+    "customer_id": {
+     "type": "string",
+     "minLength": 1,
+     "description": "Filtra pelo ID do cliente."
+    }
+   }
+  }
+ },
+ {
+  "name": "payments_get",
+  "title": "Consultar um pagamento",
+  "description": "Consultar um pagamento. Doc: https://docs.payzu.com.br/api/gateway/get-merchant-payment",
+  "hint": "read",
+  "method": "get",
+  "path": "/v2/payments/{payment_id}",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "payment_id": {
+     "type": "string",
+     "description": "ID da tentativa de pagamento."
+    }
+   },
+   "required": [
+    "payment_id"
+   ]
+  }
+ },
+ {
+  "name": "refunds_list",
+  "title": "Listar estornos",
+  "description": "Listar estornos. Doc: https://docs.payzu.com.br/api/gateway/list-merchant-refunds",
+  "hint": "read",
+  "method": "get",
+  "path": "/v2/refunds",
+  "query": [
+   "cursor",
+   "limit",
+   "created_from",
+   "created_to",
+   "status",
+   "payment_id"
+  ],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "cursor": {
+     "type": "string",
+     "description": "Cursor retornado em next_cursor na página anterior."
+    },
+    "limit": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100,
+     "default": 20,
+     "description": "Quantidade máxima de itens por página."
+    },
+    "created_from": {
+     "type": "string",
+     "format": "date",
+     "description": "Criados a partir deste dia, no horário de Brasília."
+    },
+    "created_to": {
+     "type": "string",
+     "format": "date",
+     "description": "Criados até este dia, no horário de Brasília."
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "requested",
+      "confirmed",
+      "failed"
+     ],
+     "description": "Status do estorno."
+    },
+    "payment_id": {
+     "type": "string",
+     "minLength": 1,
+     "description": "ID do pagamento estornado."
+    }
+   }
+  }
+ },
+ {
+  "name": "refunds_get",
+  "title": "Consultar um estorno",
+  "description": "Consultar um estorno. Doc: https://docs.payzu.com.br/api/gateway/get-merchant-refund",
+  "hint": "read",
+  "method": "get",
+  "path": "/v2/refunds/{refund_id}",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "refund_id": {
+     "type": "string",
+     "description": "ID do estorno."
+    }
+   },
+   "required": [
+    "refund_id"
+   ]
+  }
+ },
+ {
+  "name": "links_search",
+  "title": "Buscar links de pagamento",
+  "description": "Buscar links de pagamento. Doc: https://docs.payzu.com.br/api/gateway/search-merchant-links",
+  "hint": "read",
+  "method": "post",
+  "path": "/v2/links/search",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "cursor": {
+     "type": "string",
+     "description": "Cursor da paginação."
+    },
+    "limit": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100,
+     "description": "Quantidade máxima de itens por página.",
+     "default": 20
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "active",
+      "paid",
+      "expired",
+      "canceled"
+     ],
+     "description": "Filtra pelo status."
+    },
+    "query": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 120,
+     "description": "Termo de busca por nome ou referência."
+    },
+    "external_reference": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 120,
+     "description": "Filtra pela sua referência do link."
+    }
+   }
+  }
+ },
+ {
+  "name": "links_summary",
+  "title": "Consultar resumo dos links",
+  "description": "Consultar resumo dos links. Doc: https://docs.payzu.com.br/api/gateway/get-merchant-links-summary",
+  "hint": "read",
+  "method": "get",
+  "path": "/v2/links/summary",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {}
+  }
+ },
+ {
+  "name": "links_get",
+  "title": "Consultar link de pagamento",
+  "description": "Consultar link de pagamento. Doc: https://docs.payzu.com.br/api/gateway/get-merchant-link",
+  "hint": "read",
+  "method": "get",
+  "path": "/v2/links/{link_id}",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "link_id": {
+     "type": "string",
+     "description": "ID do link de pagamento."
+    }
+   },
+   "required": [
+    "link_id"
+   ]
+  }
+ },
+ {
+  "name": "links_create",
+  "title": "Criar link de pagamento",
+  "description": "Criar link de pagamento. Doc: https://docs.payzu.com.br/api/gateway/create-merchant-link",
+  "hint": "add",
+  "method": "post",
+  "path": "/v2/links",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 120,
+     "description": "Nome exibido na página de pagamento."
+    },
+    "description": {
+     "default": "",
+     "type": "string",
+     "maxLength": 1000,
+     "description": "Descrição opcional do link."
+    },
+    "amount": {
+     "type": "integer",
+     "minimum": 500,
+     "description": "Valor, em centavos."
+    },
+    "payment_methods": {
+     "minItems": 1,
+     "type": "array",
+     "items": {
+      "type": "string",
+      "enum": [
+       "credit_card",
+       "pix",
+       "boleto"
+      ]
+     },
+     "description": "Meios de pagamento aceitos."
+    },
+    "payment_settings": {
+     "type": "object",
+     "properties": {
+      "accepted_methods": {
+       "minItems": 1,
+       "type": "array",
+       "items": {
+        "type": "string",
+        "enum": [
+         "credit_card",
+         "pix",
+         "boleto"
+        ]
+       }
+      },
+      "credit_card": {
+       "anyOf": [
+        {
+         "type": "object",
+         "properties": {
+          "max_installments": {
+           "type": "integer",
+           "minimum": 1,
+           "maximum": 12
+          }
+         }
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "boleto": {
+       "anyOf": [
+        {
+         "type": "object",
+         "properties": {
+          "due_days": {
+           "type": "integer",
+           "minimum": 1,
+           "maximum": 30
+          }
+         }
+        },
+        {
+         "type": "null"
+        }
+       ]
+      }
+     },
+     "required": [
+      "accepted_methods"
+     ],
+     "description": "Como o link pode ser pago."
+    },
+    "installments": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 12,
+     "description": "Máximo de parcelas no cartão."
+    },
+    "boleto_due_days": {
+     "anyOf": [
+      {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 30
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Dias até o vencimento do boleto gerado pelo link."
+    },
+    "max_payments": {
+     "anyOf": [
+      {
+       "type": "integer",
+       "minimum": 1
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Limite máximo de pagamentos pagos neste link."
+    },
+    "external_reference": {
+     "anyOf": [
+      {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 120
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Sua referência do link."
+    },
+    "soft_descriptor": {
+     "anyOf": [
+      {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 13,
+       "pattern": "^[0-9 ]*[A-Za-z][A-Za-z0-9 ]*$"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Nome que o comprador verá na fatura do cartão. As faturas criadas pelo link herdam esse nome. Use de 1 a 13 caracteres, com pelo menos uma letra. São aceitos números, espaços e letras sem acento."
+    },
+    "expires_at": {
+     "anyOf": [
+      {
+       "type": "string",
+       "format": "date-time"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Data de expiração."
+    },
+    "redirect_url": {
+     "anyOf": [
+      {
+       "type": "string",
+       "minLength": 1
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Endereço para redirecionar o cliente após o pagamento."
+    },
+    "checkout": {
+     "anyOf": [
+      {
+       "type": "object",
+       "properties": {
+        "redirect_url": {
+         "anyOf": [
+          {
+           "type": "string",
+           "minLength": 1
+          },
+          {
+           "type": "null"
+          }
+         ]
+        }
+       }
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Para onde a página do link leva o cliente."
+    },
+    "discount": {
+     "anyOf": [
+      {
+       "type": "object",
+       "properties": {
+        "payment_method": {
+         "type": "string",
+         "enum": [
+          "credit_card",
+          "pix",
+          "boleto"
+         ]
+        },
+        "type": {
+         "type": "string",
+         "enum": [
+          "fixed_amount",
+          "percentage"
+         ]
+        },
+        "value": {
+         "type": "integer",
+         "exclusiveMinimum": 0
+        },
+        "public_description": {
+         "anyOf": [
+          {
+           "type": "string",
+           "maxLength": 255
+          },
+          {
+           "type": "null"
+          }
+         ]
+        }
+       },
+       "required": [
+        "payment_method",
+        "type",
+        "value"
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Desconto do link."
+    },
+    "discounts": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "payment_method": {
+        "type": "string",
+        "enum": [
+         "credit_card",
+         "pix",
+         "boleto"
+        ]
+       },
+       "type": {
+        "type": "string",
+        "enum": [
+         "fixed_amount",
+         "percentage"
+        ]
+       },
+       "value": {
+        "type": "integer",
+        "exclusiveMinimum": 0
+       },
+       "public_description": {
+        "anyOf": [
+         {
+          "type": "string",
+          "maxLength": 255
+         },
+         {
+          "type": "null"
+         }
+        ]
+       }
+      },
+      "required": [
+       "payment_method",
+       "type",
+       "value"
+      ]
+     },
+     "description": "Descontos por meio de pagamento."
+    },
+    "idempotency_key": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 255,
+     "pattern": "^[!-~]+$",
+     "description": "Chave única do pedido. Repetir a chamada com a mesma chave não duplica a operação."
+    }
+   },
+   "required": [
+    "name",
+    "amount"
+   ]
+  }
+ },
+ {
+  "name": "links_update",
+  "title": "Alterar link de pagamento",
+  "description": "Alterar link de pagamento. Doc: https://docs.payzu.com.br/api/gateway/update-merchant-link",
+  "hint": "change",
+  "method": "patch",
+  "path": "/v2/links/{link_id}",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "link_id": {
+     "type": "string",
+     "description": "ID do link de pagamento."
+    },
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 120,
+     "description": "Novo nome do link."
+    },
+    "description": {
+     "type": "string",
+     "maxLength": 1000,
+     "description": "Nova descrição."
+    },
+    "amount": {
+     "type": "integer",
+     "minimum": 500,
+     "description": "Valor do link, em centavos."
+    },
+    "payment_methods": {
+     "minItems": 1,
+     "type": "array",
+     "items": {
+      "type": "string",
+      "enum": [
+       "credit_card",
+       "pix",
+       "boleto"
+      ]
+     },
+     "description": "Meios de pagamento aceitos."
+    },
+    "payment_settings": {
+     "type": "object",
+     "properties": {
+      "accepted_methods": {
+       "minItems": 1,
+       "type": "array",
+       "items": {
+        "type": "string",
+        "enum": [
+         "credit_card",
+         "pix",
+         "boleto"
+        ]
+       }
+      },
+      "credit_card": {
+       "anyOf": [
+        {
+         "type": "object",
+         "properties": {
+          "max_installments": {
+           "type": "integer",
+           "minimum": 1,
+           "maximum": 12
+          }
+         }
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "boleto": {
+       "anyOf": [
+        {
+         "type": "object",
+         "properties": {
+          "due_days": {
+           "type": "integer",
+           "minimum": 1,
+           "maximum": 30
+          }
+         }
+        },
+        {
+         "type": "null"
+        }
+       ]
+      }
+     },
+     "required": [
+      "accepted_methods"
+     ],
+     "description": "Como o link pode ser pago."
+    },
+    "installments": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 12,
+     "description": "Máximo de parcelas no cartão."
+    },
+    "boleto_due_days": {
+     "anyOf": [
+      {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 30
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Dias até o vencimento do boleto gerado pelo link."
+    },
+    "max_payments": {
+     "anyOf": [
+      {
+       "type": "integer",
+       "minimum": 1
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Limite máximo de pagamentos pagos neste link."
+    },
+    "external_reference": {
+     "anyOf": [
+      {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 120
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Sua referência do link."
+    },
+    "soft_descriptor": {
+     "anyOf": [
+      {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 13,
+       "pattern": "^[0-9 ]*[A-Za-z][A-Za-z0-9 ]*$"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Nome para as próximas faturas criadas pelo link. Omita o campo para manter o nome atual ou envie null para removê-lo. Use de 1 a 13 caracteres, com pelo menos uma letra. São aceitos números, espaços e letras sem acento."
+    },
+    "expires_at": {
+     "anyOf": [
+      {
+       "type": "string",
+       "format": "date-time"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Nova data de expiração."
+    },
+    "redirect_url": {
+     "anyOf": [
+      {
+       "type": "string",
+       "minLength": 1
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Endereço para redirecionar o cliente após o pagamento."
+    },
+    "checkout": {
+     "anyOf": [
+      {
+       "type": "object",
+       "properties": {
+        "redirect_url": {
+         "anyOf": [
+          {
+           "type": "string",
+           "minLength": 1
+          },
+          {
+           "type": "null"
+          }
+         ]
+        }
+       }
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Para onde a página do link leva o cliente."
+    },
+    "discount": {
+     "anyOf": [
+      {
+       "type": "object",
+       "properties": {
+        "payment_method": {
+         "type": "string",
+         "enum": [
+          "credit_card",
+          "pix",
+          "boleto"
+         ]
+        },
+        "type": {
+         "type": "string",
+         "enum": [
+          "fixed_amount",
+          "percentage"
+         ]
+        },
+        "value": {
+         "type": "integer",
+         "exclusiveMinimum": 0
+        },
+        "public_description": {
+         "anyOf": [
+          {
+           "type": "string",
+           "maxLength": 255
+          },
+          {
+           "type": "null"
+          }
+         ]
+        }
+       },
+       "required": [
+        "payment_method",
+        "type",
+        "value"
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Desconto do link."
+    },
+    "discounts": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "payment_method": {
+        "type": "string",
+        "enum": [
+         "credit_card",
+         "pix",
+         "boleto"
+        ]
+       },
+       "type": {
+        "type": "string",
+        "enum": [
+         "fixed_amount",
+         "percentage"
+        ]
+       },
+       "value": {
+        "type": "integer",
+        "exclusiveMinimum": 0
+       },
+       "public_description": {
+        "anyOf": [
+         {
+          "type": "string",
+          "maxLength": 255
+         },
+         {
+          "type": "null"
+         }
+        ]
+       }
+      },
+      "required": [
+       "payment_method",
+       "type",
+       "value"
+      ]
+     },
+     "description": "Descontos por meio de pagamento."
+    },
+    "idempotency_key": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 255,
+     "pattern": "^[!-~]+$",
+     "description": "Chave única do pedido. Repetir a chamada com a mesma chave não duplica a operação."
+    }
+   },
+   "required": [
+    "link_id"
+   ]
+  }
+ },
+ {
+  "name": "links_cancel",
+  "title": "Cancelar link de pagamento",
+  "description": "Cancelar link de pagamento. Doc: https://docs.payzu.com.br/api/gateway/cancel-merchant-link",
+  "hint": "change",
+  "method": "post",
+  "path": "/v2/links/{link_id}/cancellations",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "link_id": {
+     "type": "string",
+     "description": "ID do link de pagamento."
+    },
+    "note": {
+     "anyOf": [
+      {
+       "type": "string",
+       "maxLength": 255
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Observação sobre o cancelamento do link, com até 255 caracteres."
+    },
+    "idempotency_key": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 255,
+     "pattern": "^[!-~]+$",
+     "description": "Chave única do pedido. Repetir a chamada com a mesma chave não duplica a operação."
+    }
+   },
+   "required": [
+    "link_id"
+   ]
+  }
+ },
+ {
+  "name": "links_reactivate",
+  "title": "Reativar link de pagamento",
+  "description": "Reativar link de pagamento. Doc: https://docs.payzu.com.br/api/gateway/reactivate-merchant-link",
+  "hint": "add",
+  "method": "post",
+  "path": "/v2/links/{link_id}/reactivations",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "link_id": {
+     "type": "string",
+     "description": "ID do link de pagamento."
+    },
+    "idempotency_key": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 255,
+     "pattern": "^[!-~]+$",
+     "description": "Chave única do pedido. Repetir a chamada com a mesma chave não duplica a operação."
+    }
+   },
+   "required": [
+    "link_id"
+   ]
+  }
+ },
+ {
+  "name": "plans_list",
+  "title": "Listar os planos",
+  "description": "Listar os planos. Doc: https://docs.payzu.com.br/api/gateway/list-merchant-plans",
+  "hint": "read",
+  "method": "get",
+  "path": "/v2/plans",
+  "query": [
+   "cursor",
+   "limit",
+   "created_from",
+   "created_to",
+   "status",
+   "recurrence",
+   "search"
+  ],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "cursor": {
+     "type": "string",
+     "description": "Copie o valor de next_cursor da página anterior."
+    },
+    "limit": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100,
+     "default": 20,
+     "description": "Quantidade máxima de itens por página."
+    },
+    "created_from": {
+     "type": "string",
+     "format": "date",
+     "description": "Criados a partir deste dia, no horário de Brasília."
+    },
+    "created_to": {
+     "type": "string",
+     "format": "date",
+     "description": "Criados até este dia, no horário de Brasília."
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "active",
+      "inactive",
+      "deleted"
+     ],
+     "description": "Filtra pelo status do plano."
+    },
+    "recurrence": {
+     "type": "string",
+     "enum": [
+      "monthly",
+      "bimonthly",
+      "quarterly",
+      "semiannual",
+      "annual"
+     ],
+     "description": "Filtra pela periodicidade."
+    },
+    "search": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 120,
+     "description": "Busca no nome do plano."
+    }
+   }
+  }
+ },
+ {
+  "name": "plans_get",
+  "title": "Consultar um plano",
+  "description": "Consultar um plano. Doc: https://docs.payzu.com.br/api/gateway/get-merchant-plan",
+  "hint": "read",
+  "method": "get",
+  "path": "/v2/plans/{plan_id}",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "plan_id": {
+     "type": "string",
+     "description": "ID do plano."
+    }
+   },
+   "required": [
+    "plan_id"
+   ]
+  }
+ },
+ {
+  "name": "plans_events",
+  "title": "Listar histórico do plano",
+  "description": "Listar histórico do plano. Doc: https://docs.payzu.com.br/api/gateway/list-merchant-plan-events",
+  "hint": "read",
+  "method": "get",
+  "path": "/v2/plans/{plan_id}/events",
+  "query": [
+   "cursor",
+   "limit"
+  ],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "plan_id": {
+     "type": "string",
+     "description": "ID do plano."
+    },
+    "cursor": {
+     "type": "string",
+     "description": "Cursor retornado em next_cursor na página anterior."
+    },
+    "limit": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100,
+     "default": 20,
+     "description": "Quantidade máxima de itens por página."
+    }
+   },
+   "required": [
+    "plan_id"
+   ]
+  }
+ },
+ {
+  "name": "plans_create",
+  "title": "Criar um plano",
+  "description": "Criar um plano. Doc: https://docs.payzu.com.br/api/gateway/create-merchant-plan",
+  "hint": "add",
+  "method": "post",
+  "path": "/v2/plans",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 120,
+     "description": "Nome do plano."
+    },
+    "description": {
+     "default": "",
+     "type": "string",
+     "maxLength": 1000,
+     "description": "Descrição do plano."
+    },
+    "amount": {
+     "type": "integer",
+     "minimum": 500,
+     "description": "Valor de cada ciclo, em centavos."
+    },
+    "recurrence": {
+     "type": "string",
+     "enum": [
+      "monthly",
+      "bimonthly",
+      "quarterly",
+      "semiannual",
+      "annual"
+     ],
+     "description": "Periodicidade da cobrança."
+    },
+    "payment_methods": {
+     "minItems": 1,
+     "type": "array",
+     "items": {
+      "type": "string",
+      "enum": [
+       "credit_card",
+       "pix",
+       "boleto"
+      ]
+     },
+     "description": "Meios de pagamento aceitos."
+    },
+    "payment_settings": {
+     "type": "object",
+     "properties": {
+      "accepted_methods": {
+       "minItems": 1,
+       "type": "array",
+       "items": {
+        "type": "string",
+        "enum": [
+         "credit_card",
+         "pix",
+         "boleto"
+        ]
+       }
+      }
+     },
+     "required": [
+      "accepted_methods"
+     ],
+     "description": "Como as assinaturas do plano podem ser pagas."
+    },
+    "soft_descriptor": {
+     "anyOf": [
+      {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 13,
+       "pattern": "^[0-9 ]*[A-Za-z][A-Za-z0-9 ]*$"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Nome da loja na fatura do cartão de quem assina o plano. Use de 1 a 13 caracteres, com pelo menos uma letra. São aceitos números, espaços e letras sem acento."
+    },
+    "settings": {
+     "anyOf": [
+      {
+       "type": "object",
+       "properties": {
+        "slug": {
+         "anyOf": [
+          {
+           "type": "string",
+           "minLength": 2,
+           "maxLength": 64,
+           "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "redirect_url": {
+         "anyOf": [
+          {
+           "type": "string",
+           "minLength": 1
+          },
+          {
+           "type": "null"
+          }
+         ]
+        }
+       }
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Configurações do plano no checkout."
+    },
+    "checkout": {
+     "anyOf": [
+      {
+       "type": "object",
+       "properties": {
+        "slug": {
+         "anyOf": [
+          {
+           "type": "string",
+           "minLength": 2,
+           "maxLength": 64,
+           "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "redirect_url": {
+         "anyOf": [
+          {
+           "type": "string",
+           "minLength": 1
+          },
+          {
+           "type": "null"
+          }
+         ]
+        }
+       }
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Página de adesão do plano."
+    },
+    "discount": {
+     "anyOf": [
+      {
+       "type": "object",
+       "properties": {
+        "type": {
+         "type": "string",
+         "enum": [
+          "fixed_amount",
+          "percentage"
+         ]
+        },
+        "value": {
+         "type": "integer",
+         "exclusiveMinimum": 0
+        },
+        "cycles": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 120
+        },
+        "status": {
+         "type": "string",
+         "enum": [
+          "active",
+          "inactive"
+         ]
+        },
+        "internal_description": {
+         "anyOf": [
+          {
+           "type": "string",
+           "maxLength": 255
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "public_description": {
+         "anyOf": [
+          {
+           "type": "string",
+           "maxLength": 255
+          },
+          {
+           "type": "null"
+          }
+         ]
+        }
+       },
+       "required": [
+        "type",
+        "value",
+        "cycles"
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Desconto dos primeiros ciclos de cada assinatura."
+    },
+    "metadata": {
+     "anyOf": [
+      {
+       "type": "object",
+       "propertyNames": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 40
+       },
+       "additionalProperties": {
+        "type": "string",
+        "maxLength": 500
+       }
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Dados adicionais do seu sistema, como o código da filial."
+    },
+    "idempotency_key": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 255,
+     "pattern": "^[!-~]+$",
+     "description": "Chave única do pedido. Repetir a chamada com a mesma chave não duplica a operação."
+    }
+   },
+   "required": [
+    "name",
+    "amount",
+    "recurrence"
+   ]
+  }
+ },
+ {
+  "name": "plans_update",
+  "title": "Alterar um plano",
+  "description": "Alterar um plano. Doc: https://docs.payzu.com.br/api/gateway/update-merchant-plan",
+  "hint": "change",
+  "method": "patch",
+  "path": "/v2/plans/{plan_id}",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "plan_id": {
+     "type": "string",
+     "description": "ID do plano."
+    },
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 120,
+     "description": "Nome do plano."
+    },
+    "description": {
+     "type": "string",
+     "maxLength": 1000,
+     "description": "Descrição do plano."
+    },
+    "amount": {
+     "type": "integer",
+     "minimum": 500,
+     "description": "Valor de cada ciclo, em centavos."
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "active",
+      "inactive"
+     ],
+     "description": "active vende o plano; inactive tira de venda."
+    },
+    "payment_methods": {
+     "minItems": 1,
+     "type": "array",
+     "items": {
+      "type": "string",
+      "enum": [
+       "credit_card",
+       "pix",
+       "boleto"
+      ]
+     },
+     "description": "Meios de pagamento aceitos."
+    },
+    "payment_settings": {
+     "type": "object",
+     "properties": {
+      "accepted_methods": {
+       "minItems": 1,
+       "type": "array",
+       "items": {
+        "type": "string",
+        "enum": [
+         "credit_card",
+         "pix",
+         "boleto"
+        ]
+       }
+      }
+     },
+     "required": [
+      "accepted_methods"
+     ],
+     "description": "Como as assinaturas do plano podem ser pagas."
+    },
+    "soft_descriptor": {
+     "anyOf": [
+      {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 13,
+       "pattern": "^[0-9 ]*[A-Za-z][A-Za-z0-9 ]*$"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Nome da loja na fatura do cartão de quem assina o plano. Use de 1 a 13 caracteres, com pelo menos uma letra. São aceitos números, espaços e letras sem acento."
+    },
+    "settings": {
+     "anyOf": [
+      {
+       "type": "object",
+       "properties": {
+        "slug": {
+         "anyOf": [
+          {
+           "type": "string",
+           "minLength": 2,
+           "maxLength": 64,
+           "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "redirect_url": {
+         "anyOf": [
+          {
+           "type": "string",
+           "minLength": 1
+          },
+          {
+           "type": "null"
+          }
+         ]
+        }
+       }
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Configurações do plano no checkout."
+    },
+    "checkout": {
+     "anyOf": [
+      {
+       "type": "object",
+       "properties": {
+        "slug": {
+         "anyOf": [
+          {
+           "type": "string",
+           "minLength": 2,
+           "maxLength": 64,
+           "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "redirect_url": {
+         "anyOf": [
+          {
+           "type": "string",
+           "minLength": 1
+          },
+          {
+           "type": "null"
+          }
+         ]
+        }
+       }
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Página de adesão do plano."
+    },
+    "discount": {
+     "anyOf": [
+      {
+       "anyOf": [
+        {
+         "type": "object",
+         "properties": {
+          "type": {
+           "type": "string",
+           "enum": [
+            "fixed_amount",
+            "percentage"
+           ]
+          },
+          "value": {
+           "type": "integer",
+           "exclusiveMinimum": 0
+          },
+          "cycles": {
+           "type": "integer",
+           "minimum": 1,
+           "maximum": 120
+          },
+          "status": {
+           "type": "string",
+           "enum": [
+            "active",
+            "inactive"
+           ]
+          },
+          "internal_description": {
+           "anyOf": [
+            {
+             "type": "string",
+             "maxLength": 255
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "public_description": {
+           "anyOf": [
+            {
+             "type": "string",
+             "maxLength": 255
+            },
+            {
+             "type": "null"
+            }
+           ]
+          }
+         },
+         "required": [
+          "type",
+          "value",
+          "cycles"
+         ]
+        },
+        {
+         "type": "object",
+         "properties": {
+          "status": {
+           "type": "string",
+           "const": "inactive"
+          }
+         },
+         "required": [
+          "status"
+         ]
+        }
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Novo desconto dos primeiros ciclos; nulo tira o desconto."
+    },
+    "metadata": {
+     "anyOf": [
+      {
+       "type": "object",
+       "propertyNames": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 40
+       },
+       "additionalProperties": {
+        "type": "string",
+        "maxLength": 500
+       }
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Dados adicionais do seu sistema, como o código da filial."
+    },
+    "idempotency_key": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 255,
+     "pattern": "^[!-~]+$",
+     "description": "Chave única do pedido. Repetir a chamada com a mesma chave não duplica a operação."
+    }
+   },
+   "required": [
+    "plan_id"
+   ]
+  }
+ },
+ {
+  "name": "plans_delete",
+  "title": "Excluir um plano",
+  "description": "Excluir um plano. Doc: https://docs.payzu.com.br/api/gateway/delete-merchant-plan",
+  "hint": "change",
+  "method": "delete",
+  "path": "/v2/plans/{plan_id}",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "plan_id": {
+     "type": "string",
+     "description": "ID do plano."
+    },
+    "idempotency_key": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 255,
+     "pattern": "^[!-~]+$",
+     "description": "Chave única do pedido. Repetir a chamada com a mesma chave não duplica a operação."
+    }
+   },
+   "required": [
+    "plan_id"
+   ]
+  }
+ },
+ {
+  "name": "subscriptions_search",
+  "title": "Buscar assinaturas",
+  "description": "Buscar assinaturas. Doc: https://docs.payzu.com.br/api/gateway/search-merchant-subscriptions",
+  "hint": "read",
+  "method": "post",
+  "path": "/v2/subscriptions/search",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "cursor": {
+     "type": "string",
+     "description": "Cursor da paginação."
+    },
+    "limit": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100,
+     "description": "Quantidade máxima de itens por página.",
+     "default": 20
+    },
+    "created_from": {
+     "type": "string",
+     "description": "Criados a partir deste dia, no horário de Brasília.",
+     "format": "date"
+    },
+    "created_to": {
+     "type": "string",
+     "description": "Criados até este dia, no horário de Brasília.",
+     "format": "date"
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "active",
+      "canceled",
+      "incomplete"
+     ],
+     "description": "Filtra pelo status."
+    },
+    "customer_id": {
+     "type": "string",
+     "minLength": 1,
+     "description": "Filtra pelo cliente."
+    },
+    "plan_id": {
+     "type": "string",
+     "minLength": 1,
+     "description": "Filtra pelo plano."
+    },
+    "code": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 64,
+     "description": "Filtra pelo código da assinatura."
+    },
+    "query": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 120,
+     "description": "Busca textual."
+    },
+    "next_from": {
+     "type": "string",
+     "description": "Próximo ciclo a partir deste dia, no horário de Brasília.",
+     "format": "date"
+    },
+    "next_to": {
+     "type": "string",
+     "description": "Próximo ciclo até este dia, no horário de Brasília.",
+     "format": "date"
+    }
+   }
+  }
+ },
+ {
+  "name": "subscriptions_get",
+  "title": "Consultar uma assinatura",
+  "description": "Consultar uma assinatura. Doc: https://docs.payzu.com.br/api/gateway/get-merchant-subscription",
+  "hint": "read",
+  "method": "get",
+  "path": "/v2/subscriptions/{subscription_id}",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "subscription_id": {
+     "type": "string",
+     "description": "ID da assinatura."
+    }
+   },
+   "required": [
+    "subscription_id"
+   ]
+  }
+ },
+ {
+  "name": "subscriptions_invoices",
+  "title": "Listar faturas da assinatura",
+  "description": "Listar faturas da assinatura. Doc: https://docs.payzu.com.br/api/gateway/list-merchant-subscription-invoices",
+  "hint": "read",
+  "method": "get",
+  "path": "/v2/subscriptions/{subscription_id}/invoices",
+  "query": [
+   "cursor",
+   "limit"
+  ],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "subscription_id": {
+     "type": "string",
+     "description": "ID da assinatura."
+    },
+    "cursor": {
+     "type": "string",
+     "description": "Cursor retornado em next_cursor na página anterior."
+    },
+    "limit": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100,
+     "default": 20,
+     "description": "Quantidade máxima de itens por página."
+    }
+   },
+   "required": [
+    "subscription_id"
+   ]
+  }
+ },
+ {
+  "name": "subscriptions_create",
+  "title": "Criar uma assinatura",
+  "description": "Criar uma assinatura. Doc: https://docs.payzu.com.br/api/gateway/create-merchant-subscription",
+  "hint": "change",
+  "method": "post",
+  "path": "/v2/subscriptions",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "plan_id": {
+     "type": "string",
+     "minLength": 1,
+     "description": "ID do plano."
+    },
+    "customer_id": {
+     "type": "string",
+     "minLength": 1,
+     "description": "ID de um cliente cadastrado."
+    },
+    "payment_method": {
+     "type": "string",
+     "enum": [
+      "credit_card",
+      "pix",
+      "boleto"
+     ],
+     "description": "Meio de pagamento da assinatura."
+    },
+    "card_id": {
+     "anyOf": [
+      {
+       "type": "string",
+       "minLength": 1
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "ID do cartão salvo do cliente."
+    },
+    "code": {
+     "type": "string",
+     "minLength": 2,
+     "maxLength": 64,
+     "description": "Seu código para a assinatura."
+    },
+    "charge_now": {
+     "type": "boolean",
+     "description": "Cobra a primeira fatura na hora, com o cartão da assinatura."
+    },
+    "metadata": {
+     "anyOf": [
+      {
+       "type": "object",
+       "propertyNames": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 40
+       },
+       "additionalProperties": {
+        "type": "string",
+        "maxLength": 500
+       }
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Dados adicionais do seu sistema, como o código da filial."
+    },
+    "idempotency_key": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 255,
+     "pattern": "^[!-~]+$",
+     "description": "Chave única do pedido. Repetir a chamada com a mesma chave não duplica a operação."
+    }
+   },
+   "required": [
+    "plan_id",
+    "customer_id",
+    "payment_method",
+    "idempotency_key"
+   ]
+  }
+ },
+ {
+  "name": "subscriptions_update",
+  "title": "Alterar uma assinatura",
+  "description": "Alterar uma assinatura. Doc: https://docs.payzu.com.br/api/gateway/update-merchant-subscription",
+  "hint": "change",
+  "method": "patch",
+  "path": "/v2/subscriptions/{subscription_id}",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "subscription_id": {
+     "type": "string",
+     "description": "ID da assinatura."
+    },
+    "amount": {
+     "type": "integer",
+     "minimum": 500,
+     "description": "Novo valor de cada ciclo, em centavos."
+    },
+    "card_id": {
+     "type": "string",
+     "minLength": 1,
+     "description": "ID do cartão salvo do cliente. Use apenas com assinatura ativa no cartão e billing_mode igual a manual. Com native, omita este campo para evitar PZ520."
+    },
+    "metadata": {
+     "anyOf": [
+      {
+       "type": "object",
+       "propertyNames": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 40
+       },
+       "additionalProperties": {
+        "type": "string",
+        "maxLength": 500
+       }
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Dados adicionais do seu sistema, como o código da filial."
+    },
+    "idempotency_key": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 255,
+     "pattern": "^[!-~]+$",
+     "description": "Chave única do pedido. Repetir a chamada com a mesma chave não duplica a operação."
+    }
+   },
+   "required": [
+    "subscription_id"
+   ]
+  }
+ },
+ {
+  "name": "subscriptions_cancel",
+  "title": "Cancelar uma assinatura",
+  "description": "Cancelar uma assinatura. Doc: https://docs.payzu.com.br/api/gateway/cancel-merchant-subscription",
+  "hint": "change",
+  "method": "post",
+  "path": "/v2/subscriptions/{subscription_id}/cancellations",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "subscription_id": {
+     "type": "string",
+     "description": "ID da assinatura."
+    },
+    "reason": {
+     "type": "string",
+     "enum": [
+      "customer_request",
+      "merchant_request",
+      "other"
+     ],
+     "description": "Motivo do cancelamento da assinatura."
+    },
+    "note": {
+     "anyOf": [
+      {
+       "type": "string",
+       "maxLength": 255
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Observação do cancelamento."
+    },
+    "idempotency_key": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 255,
+     "pattern": "^[!-~]+$",
+     "description": "Chave única do pedido. Repetir a chamada com a mesma chave não duplica a operação."
+    }
+   },
+   "required": [
+    "subscription_id"
+   ]
+  }
+ },
+ {
+  "name": "subscriptions_reactivate",
+  "title": "Reativar uma assinatura",
+  "description": "Reativar uma assinatura. Doc: https://docs.payzu.com.br/api/gateway/reactivate-merchant-subscription",
+  "hint": "change",
+  "method": "post",
+  "path": "/v2/subscriptions/{subscription_id}/reactivations",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "subscription_id": {
+     "type": "string",
+     "description": "ID da assinatura."
+    },
+    "idempotency_key": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 255,
+     "pattern": "^[!-~]+$",
+     "description": "Chave única do pedido. Repetir a chamada com a mesma chave não duplica a operação."
+    }
+   },
+   "required": [
+    "subscription_id"
+   ]
+  }
+ },
+ {
+  "name": "customers_search",
+  "title": "Buscar clientes",
+  "description": "Buscar clientes. Doc: https://docs.payzu.com.br/api/gateway/search-merchant-customers",
+  "hint": "read",
+  "method": "post",
+  "path": "/v2/customers/search",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "cursor": {
+     "type": "string",
+     "description": "Cursor da paginação."
+    },
+    "limit": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100,
+     "description": "Quantidade máxima de itens por página.",
+     "default": 20
+    },
+    "created_from": {
+     "type": "string",
+     "description": "Criados a partir deste dia, no horário de Brasília.",
+     "format": "date"
+    },
+    "created_to": {
+     "type": "string",
+     "description": "Criados até este dia, no horário de Brasília.",
+     "format": "date"
+    },
+    "query": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 120,
+     "description": "Busca no nome, no e-mail e no documento do cliente."
+    },
+    "document": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 20,
+     "description": "Filtra pelo CPF ou CNPJ do cliente."
+    },
+    "email": {
+     "type": "string",
+     "maxLength": 255,
+     "format": "email",
+     "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+     "description": "Filtra pelo e-mail do cliente."
+    },
+    "subscription_status": {
+     "type": "string",
+     "enum": [
+      "active",
+      "canceled",
+      "incomplete"
+     ],
+     "description": "Clientes com assinatura neste status."
+    },
+    "plan_id": {
+     "type": "string",
+     "minLength": 1,
+     "description": "Clientes com assinatura deste plano."
+    }
+   }
+  }
+ },
+ {
+  "name": "customers_get",
+  "title": "Consultar um cliente",
+  "description": "Consultar um cliente. Doc: https://docs.payzu.com.br/api/gateway/get-merchant-customer",
+  "hint": "read",
+  "method": "get",
+  "path": "/v2/customers/{customer_id}",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "customer_id": {
+     "type": "string",
+     "description": "ID do cliente."
+    }
+   },
+   "required": [
+    "customer_id"
+   ]
+  }
+ },
+ {
+  "name": "customers_create",
+  "title": "Criar um cliente",
+  "description": "Criar um cliente. Doc: https://docs.payzu.com.br/api/gateway/create-merchant-customer",
+  "hint": "add",
+  "method": "post",
+  "path": "/v2/customers",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string",
+     "minLength": 2,
+     "maxLength": 120,
+     "description": "Nome completo."
+    },
+    "email": {
+     "type": "string",
+     "maxLength": 255,
+     "format": "email",
+     "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+     "description": "E-mail."
+    },
+    "phone": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "Celular que recebe os avisos por SMS."
+    },
+    "birth_date": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "Data de nascimento."
+    },
+    "document": {
+     "type": "string",
+     "minLength": 1,
+     "description": "CPF ou CNPJ, só números."
+    },
+    "address": {
+     "anyOf": [
+      {
+       "type": "object",
+       "properties": {
+        "street": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 200
+        },
+        "number": {
+         "anyOf": [
+          {
+           "type": "string",
+           "maxLength": 30
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "complement": {
+         "anyOf": [
+          {
+           "type": "string",
+           "maxLength": 120
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "district": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 120
+        },
+        "city": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 120
+        },
+        "state": {
+         "type": "string",
+         "minLength": 2,
+         "maxLength": 2
+        },
+        "zip_code": {
+         "type": "string"
+        },
+        "country": {
+         "type": "string",
+         "minLength": 2,
+         "maxLength": 2
+        },
+        "is_primary": {
+         "type": "boolean"
+        }
+       },
+       "required": [
+        "street",
+        "district",
+        "city",
+        "state",
+        "zip_code"
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Endereço do cliente."
+    },
+    "metadata": {
+     "anyOf": [
+      {
+       "type": "object",
+       "propertyNames": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 40
+       },
+       "additionalProperties": {
+        "type": "string",
+        "maxLength": 500
+       }
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Dados adicionais do seu sistema, como o código da filial."
+    },
+    "idempotency_key": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 255,
+     "pattern": "^[!-~]+$",
+     "description": "Chave única do pedido. Repetir a chamada com a mesma chave não duplica a operação."
+    }
+   },
+   "required": [
+    "name",
+    "email",
+    "document"
+   ]
+  }
+ },
+ {
+  "name": "customers_update",
+  "title": "Alterar um cliente",
+  "description": "Alterar um cliente. Doc: https://docs.payzu.com.br/api/gateway/update-merchant-customer",
+  "hint": "change",
+  "method": "patch",
+  "path": "/v2/customers/{customer_id}",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "customer_id": {
+     "type": "string",
+     "description": "ID do cliente."
+    },
+    "name": {
+     "type": "string",
+     "minLength": 2,
+     "maxLength": 120,
+     "description": "Nome completo."
+    },
+    "email": {
+     "type": "string",
+     "maxLength": 255,
+     "format": "email",
+     "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+     "description": "E-mail."
+    },
+    "phone": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "Celular que recebe os avisos por SMS."
+    },
+    "birth_date": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "Data de nascimento."
+    },
+    "document": {
+     "type": "string",
+     "minLength": 1,
+     "description": "CPF ou CNPJ; não muda depois da criação."
+    },
+    "address": {
+     "anyOf": [
+      {
+       "type": "object",
+       "properties": {
+        "street": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 200
+        },
+        "number": {
+         "anyOf": [
+          {
+           "type": "string",
+           "maxLength": 30
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "complement": {
+         "anyOf": [
+          {
+           "type": "string",
+           "maxLength": 120
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "district": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 120
+        },
+        "city": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 120
+        },
+        "state": {
+         "type": "string",
+         "minLength": 2,
+         "maxLength": 2
+        },
+        "zip_code": {
+         "type": "string"
+        },
+        "country": {
+         "type": "string",
+         "minLength": 2,
+         "maxLength": 2
+        },
+        "is_primary": {
+         "type": "boolean"
+        }
+       }
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Endereço do cliente; só os campos enviados mudam."
+    },
+    "metadata": {
+     "anyOf": [
+      {
+       "type": "object",
+       "propertyNames": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 40
+       },
+       "additionalProperties": {
+        "type": "string",
+        "maxLength": 500
+       }
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Dados adicionais do seu sistema, como o código da filial."
+    },
+    "notifications_disabled": {
+     "type": "boolean",
+     "description": "Desliga os avisos ao pagador deste cliente."
+    },
+    "notifications": {
+     "type": "object",
+     "properties": {
+      "enabled": {
+       "type": "boolean"
+      }
+     },
+     "required": [
+      "enabled"
+     ],
+     "description": "Avisos ao pagador deste cliente."
+    },
+    "idempotency_key": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 255,
+     "pattern": "^[!-~]+$",
+     "description": "Chave única do pedido. Repetir a chamada com a mesma chave não duplica a operação."
+    }
+   },
+   "required": [
+    "customer_id"
+   ]
+  }
+ },
+ {
+  "name": "customers_delete",
+  "title": "Excluir um cliente",
+  "description": "Excluir um cliente. Doc: https://docs.payzu.com.br/api/gateway/delete-merchant-customer",
+  "hint": "change",
+  "method": "delete",
+  "path": "/v2/customers/{customer_id}",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "customer_id": {
+     "type": "string",
+     "description": "ID do cliente."
+    },
+    "idempotency_key": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 255,
+     "pattern": "^[!-~]+$",
+     "description": "Chave única do pedido. Repetir a chamada com a mesma chave não duplica a operação."
+    }
+   },
+   "required": [
+    "customer_id"
+   ]
+  }
+ },
+ {
+  "name": "addresses_list",
+  "title": "Listar endereços do cliente",
+  "description": "Listar endereços do cliente. Doc: https://docs.payzu.com.br/api/gateway/list-merchant-customer-addresses",
+  "hint": "read",
+  "method": "get",
+  "path": "/v2/customers/{customer_id}/addresses",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "customer_id": {
+     "type": "string",
+     "description": "ID do cliente."
+    }
+   },
+   "required": [
+    "customer_id"
+   ]
+  }
+ },
+ {
+  "name": "addresses_get",
+  "title": "Consultar endereço do cliente",
+  "description": "Consultar endereço do cliente. Doc: https://docs.payzu.com.br/api/gateway/get-merchant-customer-address",
+  "hint": "read",
+  "method": "get",
+  "path": "/v2/customers/{customer_id}/addresses/{address_id}",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "customer_id": {
+     "type": "string",
+     "description": "ID do cliente."
+    },
+    "address_id": {
+     "type": "string",
+     "description": "ID do endereço."
+    }
+   },
+   "required": [
+    "customer_id",
+    "address_id"
+   ]
+  }
+ },
+ {
+  "name": "addresses_create",
+  "title": "Cadastrar endereço do cliente",
+  "description": "Cadastrar endereço do cliente. Doc: https://docs.payzu.com.br/api/gateway/create-merchant-customer-address",
+  "hint": "add",
+  "method": "post",
+  "path": "/v2/customers/{customer_id}/addresses",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "customer_id": {
+     "type": "string",
+     "description": "ID do cliente."
+    },
+    "street": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 200,
+     "description": "Logradouro."
+    },
+    "number": {
+     "anyOf": [
+      {
+       "type": "string",
+       "maxLength": 30
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Número."
+    },
+    "complement": {
+     "anyOf": [
+      {
+       "type": "string",
+       "maxLength": 120
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Complemento."
+    },
+    "district": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 120,
+     "description": "Bairro."
+    },
+    "city": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 120,
+     "description": "Cidade."
+    },
+    "state": {
+     "type": "string",
+     "minLength": 2,
+     "maxLength": 2,
+     "description": "UF."
+    },
+    "zip_code": {
+     "type": "string",
+     "description": "CEP."
+    },
+    "country": {
+     "type": "string",
+     "minLength": 2,
+     "maxLength": 2,
+     "description": "País."
+    },
+    "is_primary": {
+     "type": "boolean",
+     "description": "Define como endereço principal."
+    },
+    "idempotency_key": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 255,
+     "pattern": "^[!-~]+$",
+     "description": "Chave única do pedido. Repetir a chamada com a mesma chave não duplica a operação."
+    }
+   },
+   "required": [
+    "customer_id",
+    "street",
+    "district",
+    "city",
+    "state",
+    "zip_code"
+   ]
+  }
+ },
+ {
+  "name": "addresses_update",
+  "title": "Alterar endereço do cliente",
+  "description": "Alterar endereço do cliente. Doc: https://docs.payzu.com.br/api/gateway/update-merchant-customer-address",
+  "hint": "change",
+  "method": "patch",
+  "path": "/v2/customers/{customer_id}/addresses/{address_id}",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "customer_id": {
+     "type": "string",
+     "description": "ID do cliente."
+    },
+    "address_id": {
+     "type": "string",
+     "description": "ID do endereço."
+    },
+    "street": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 200,
+     "description": "Logradouro."
+    },
+    "number": {
+     "anyOf": [
+      {
+       "type": "string",
+       "maxLength": 30
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Número."
+    },
+    "complement": {
+     "anyOf": [
+      {
+       "type": "string",
+       "maxLength": 120
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Complemento."
+    },
+    "district": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 120,
+     "description": "Bairro."
+    },
+    "city": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 120,
+     "description": "Cidade."
+    },
+    "state": {
+     "type": "string",
+     "minLength": 2,
+     "maxLength": 2,
+     "description": "UF."
+    },
+    "zip_code": {
+     "type": "string",
+     "description": "CEP."
+    },
+    "country": {
+     "type": "string",
+     "minLength": 2,
+     "maxLength": 2,
+     "description": "País."
+    },
+    "is_primary": {
+     "type": "boolean",
+     "description": "Define como endereço principal."
+    },
+    "idempotency_key": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 255,
+     "pattern": "^[!-~]+$",
+     "description": "Chave única do pedido. Repetir a chamada com a mesma chave não duplica a operação."
+    }
+   },
+   "required": [
+    "customer_id",
+    "address_id"
+   ]
+  }
+ },
+ {
+  "name": "addresses_delete",
+  "title": "Excluir endereço do cliente",
+  "description": "Excluir endereço do cliente. Doc: https://docs.payzu.com.br/api/gateway/delete-merchant-customer-address",
+  "hint": "change",
+  "method": "delete",
+  "path": "/v2/customers/{customer_id}/addresses/{address_id}",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "customer_id": {
+     "type": "string",
+     "description": "ID do cliente."
+    },
+    "address_id": {
+     "type": "string",
+     "description": "ID do endereço."
+    },
+    "idempotency_key": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 255,
+     "pattern": "^[!-~]+$",
+     "description": "Chave única do pedido. Repetir a chamada com a mesma chave não duplica a operação."
+    }
+   },
+   "required": [
+    "customer_id",
+    "address_id"
+   ]
+  }
+ },
+ {
+  "name": "cards_list",
+  "title": "Listar os cartões salvos de um cliente",
+  "description": "Listar os cartões salvos de um cliente. Doc: https://docs.payzu.com.br/api/gateway/list-merchant-customer-cards",
+  "hint": "read",
+  "method": "get",
+  "path": "/v2/customers/{customer_id}/cards",
+  "query": [
+   "cursor",
+   "limit",
+   "created_from",
+   "created_to"
+  ],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "customer_id": {
+     "type": "string",
+     "description": "ID do cliente."
+    },
+    "cursor": {
+     "type": "string",
+     "description": "Copie o valor de next_cursor da página anterior."
+    },
+    "limit": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100,
+     "default": 20,
+     "description": "Quantidade máxima de itens por página."
+    },
+    "created_from": {
+     "type": "string",
+     "format": "date",
+     "description": "Criados a partir deste dia, no horário de Brasília."
+    },
+    "created_to": {
+     "type": "string",
+     "format": "date",
+     "description": "Criados até este dia, no horário de Brasília."
+    }
+   },
+   "required": [
+    "customer_id"
+   ]
+  }
+ },
+ {
+  "name": "cards_get",
+  "title": "Consultar um cartão salvo",
+  "description": "Consultar um cartão salvo. Doc: https://docs.payzu.com.br/api/gateway/get-merchant-customer-card",
+  "hint": "read",
+  "method": "get",
+  "path": "/v2/customers/{customer_id}/cards/{card_id}",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "customer_id": {
+     "type": "string",
+     "description": "ID do cliente."
+    },
+    "card_id": {
+     "type": "string",
+     "description": "ID do cartão salvo."
+    }
+   },
+   "required": [
+    "customer_id",
+    "card_id"
+   ]
+  }
+ },
+ {
+  "name": "cards_delete",
+  "title": "Excluir um cartão salvo",
+  "description": "Excluir um cartão salvo. Doc: https://docs.payzu.com.br/api/gateway/delete-merchant-customer-card",
+  "hint": "change",
+  "method": "delete",
+  "path": "/v2/customers/{customer_id}/cards/{card_id}",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "customer_id": {
+     "type": "string",
+     "description": "ID do cliente."
+    },
+    "card_id": {
+     "type": "string",
+     "description": "ID do cartão salvo."
+    },
+    "idempotency_key": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 255,
+     "pattern": "^[!-~]+$",
+     "description": "Chave única do pedido. Repetir a chamada com a mesma chave não duplica a operação."
+    }
+   },
+   "required": [
+    "customer_id",
+    "card_id"
+   ]
+  }
+ },
+ {
+  "name": "disputes_list",
+  "title": "Listar as contestações",
+  "description": "Listar as contestações. Doc: https://docs.payzu.com.br/api/gateway/list-merchant-chargebacks",
+  "hint": "read",
+  "method": "get",
+  "path": "/v2/disputes",
+  "query": [
+   "cursor",
+   "limit",
+   "created_from",
+   "created_to",
+   "status",
+   "invoice_id"
+  ],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "cursor": {
+     "type": "string",
+     "description": "Copie o valor de next_cursor da página anterior."
+    },
+    "limit": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100,
+     "default": 20,
+     "description": "Quantidade máxima de itens por página."
+    },
+    "created_from": {
+     "type": "string",
+     "format": "date",
+     "description": "Criados a partir deste dia, no horário de Brasília."
+    },
+    "created_to": {
+     "type": "string",
+     "format": "date",
+     "description": "Criados até este dia, no horário de Brasília."
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "received",
+      "accepted",
+      "defended"
+     ],
+     "description": "Filtra pelo status da contestação."
+    },
+    "invoice_id": {
+     "type": "string",
+     "minLength": 1,
+     "description": "Filtra pelo ID da fatura."
+    }
+   }
+  }
+ },
+ {
+  "name": "disputes_get",
+  "title": "Consultar uma contestação",
+  "description": "Consultar uma contestação. Doc: https://docs.payzu.com.br/api/gateway/get-merchant-chargeback",
+  "hint": "read",
+  "method": "get",
+  "path": "/v2/disputes/{dispute_id}",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "dispute_id": {
+     "type": "string",
+     "description": "Identificador da contestação (chb_...)."
+    }
+   },
+   "required": [
+    "dispute_id"
+   ]
+  }
+ },
+ {
+  "name": "disputes_document",
+  "title": "Baixar documento da contestação",
+  "description": "Baixar documento da contestação. Doc: https://docs.payzu.com.br/api/gateway/get-merchant-chargeback-document",
+  "hint": "read",
+  "method": "get",
+  "path": "/v2/disputes/{dispute_id}/document",
+  "query": [],
+  "binary": true,
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "dispute_id": {
+     "type": "string",
+     "description": "Identificador da contestação."
+    }
+   },
+   "required": [
+    "dispute_id"
+   ]
+  }
+ },
+ {
+  "name": "disputes_defend",
+  "title": "Defender uma contestação",
+  "description": "Defender uma contestação. Doc: https://docs.payzu.com.br/api/gateway/defend-merchant-chargeback",
+  "hint": "change",
+  "method": "post",
+  "path": "/v2/disputes/{dispute_id}/defenses",
+  "query": [],
+  "file": "document",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "dispute_id": {
+     "type": "string",
+     "description": "Identificador da contestação (chb_...)."
+    },
+    "reason": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 2000,
+     "description": "Justificativa da defesa."
+    },
+    "document": {
+     "type": "object",
+     "properties": {
+      "filename": {
+       "type": "string"
+      },
+      "base64": {
+       "type": "string",
+       "description": "Conteúdo em base64."
+      }
+     },
+     "required": [
+      "filename",
+      "base64"
+     ],
+     "description": "Um arquivo PDF, JPEG ou PNG de até 8 MB."
+    }
+   },
+   "required": [
+    "dispute_id",
+    "reason",
+    "document"
+   ]
+  }
+ },
+ {
+  "name": "disputes_accept",
+  "title": "Aceitar uma contestação",
+  "description": "Aceitar uma contestação. Doc: https://docs.payzu.com.br/api/gateway/accept-merchant-chargeback",
+  "hint": "change",
+  "cashOut": true,
+  "method": "post",
+  "path": "/v2/disputes/{dispute_id}/acceptances",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "dispute_id": {
+     "type": "string",
+     "description": "Identificador da contestação (chb_...)."
+    },
+    "idempotency_key": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 255,
+     "pattern": "^[!-~]+$",
+     "description": "Chave única do pedido. Repetir a chamada com a mesma chave não duplica a operação."
+    }
+   },
+   "required": [
+    "dispute_id"
+   ]
+  }
+ },
+ {
+  "name": "currencies_list",
+  "title": "Listar as cotações",
+  "description": "Listar as cotações. Doc: https://docs.payzu.com.br/api/gateway/list-currency-rates",
+  "hint": "read",
+  "method": "get",
+  "path": "/v2/currencies/rates",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {}
+  }
+ },
+ {
+  "name": "currencies_rate",
+  "title": "Consultar a cotação de uma moeda",
+  "description": "Consultar a cotação de uma moeda. Doc: https://docs.payzu.com.br/api/gateway/get-currency-rate",
+  "hint": "read",
+  "method": "get",
+  "path": "/v2/currencies/{code}/rate",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "code": {
+     "type": "string",
+     "description": "Código ISO 4217 da moeda estrangeira (ex.: USD, EUR, GBP)."
+    }
+   },
+   "required": [
+    "code"
+   ]
+  }
+ },
+ {
+  "name": "currencies_convert",
+  "title": "Converter um valor",
+  "description": "Converter um valor. Doc: https://docs.payzu.com.br/api/gateway/get-currency-conversion",
+  "hint": "read",
+  "method": "get",
+  "path": "/v2/currencies/{code}/conversion",
+  "query": [
+   "amount",
+   "type",
+   "direction"
+  ],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "code": {
+     "type": "string",
+     "description": "Código ISO 4217 da moeda estrangeira."
+    },
+    "amount": {
+     "type": "integer",
+     "minimum": 100,
+     "maximum": 2147483647,
+     "description": "Envie de 100 a 2.147.483.647 em centésimos da moeda de origem. Para converter 2.500 ienes em reais, informe 250000 e use to_brl."
+    },
+    "type": {
+     "type": "string",
+     "enum": [
+      "bid",
+      "ask"
+     ],
+     "default": "ask",
+     "description": "Lado da cotação usado na conversão."
+    },
+    "direction": {
+     "type": "string",
+     "enum": [
+      "from_brl",
+      "to_brl"
+     ],
+     "default": "from_brl",
+     "description": "Sentido da conversão."
+    }
+   },
+   "required": [
+    "code",
+    "amount"
+   ]
+  }
+ },
+ {
+  "name": "webhooks_list",
+  "title": "Listar os webhooks cadastrados",
+  "description": "Listar os webhooks cadastrados. Doc: https://docs.payzu.com.br/api/gateway/list-merchant-webhook-endpoints",
+  "hint": "read",
+  "method": "get",
+  "path": "/v2/webhooks",
+  "query": [
+   "cursor",
+   "limit",
+   "created_from",
+   "created_to",
+   "status"
+  ],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "cursor": {
+     "type": "string",
+     "description": "Copie o valor de next_cursor da página anterior."
+    },
+    "limit": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100,
+     "default": 20,
+     "description": "Quantidade máxima de itens por página."
+    },
+    "created_from": {
+     "type": "string",
+     "format": "date",
+     "description": "Criados a partir deste dia, no horário de Brasília."
+    },
+    "created_to": {
+     "type": "string",
+     "format": "date",
+     "description": "Criados até este dia, no horário de Brasília."
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "active",
+      "inactive"
+     ],
+     "description": "Filtra pelo status do webhook."
+    }
+   }
+  }
+ },
+ {
+  "name": "webhooks_get",
+  "title": "Consultar um webhook",
+  "description": "Consultar um webhook. Doc: https://docs.payzu.com.br/api/gateway/get-merchant-webhook-endpoint",
+  "hint": "read",
+  "method": "get",
+  "path": "/v2/webhooks/{webhook_id}",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "webhook_id": {
+     "type": "string",
+     "description": "ID do webhook."
+    }
+   },
+   "required": [
+    "webhook_id"
+   ]
+  }
+ },
+ {
+  "name": "webhooks_create",
+  "title": "Cadastrar um webhook",
+  "description": "Cadastrar um webhook. Doc: https://docs.payzu.com.br/api/gateway/create-merchant-webhook-endpoint",
+  "hint": "add",
+  "method": "post",
+  "path": "/v2/webhooks",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "url": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 2048,
+     "description": "Endereço que recebe os eventos."
+    },
+    "description": {
+     "anyOf": [
+      {
+       "type": "string",
+       "maxLength": 255
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Descrição do webhook."
+    },
+    "events": {
+     "minItems": 1,
+     "type": "array",
+     "items": {
+      "type": "string",
+      "enum": [
+       "invoice.created",
+       "invoice.paid",
+       "invoice.payment_failed",
+       "invoice.payment_refunded",
+       "invoice.canceled",
+       "invoice.expired",
+       "invoice.refund_requested",
+       "invoice.refunded",
+       "invoice.refund_failed",
+       "invoice.chargedback",
+       "invoice.dispute_alert",
+       "payment.paid",
+       "payment.failed",
+       "payment.refunded",
+       "subscription.created",
+       "subscription.activated",
+       "subscription.renewed",
+       "subscription.grace_started",
+       "subscription.canceled",
+       "subscription.reactivated",
+       "subscription.past_due",
+       "subscription.updated",
+       "dispute.received",
+       "dispute.responded",
+       "dispute.alerted",
+       "dispute.closed",
+       "payment_link.paid",
+       "payment_link.expired"
+      ]
+     },
+     "description": "Eventos que o webhook recebe."
+    }
+   },
+   "required": [
+    "url",
+    "events"
+   ]
+  }
+ },
+ {
+  "name": "webhooks_update",
+  "title": "Alterar um webhook",
+  "description": "Alterar um webhook. Doc: https://docs.payzu.com.br/api/gateway/update-merchant-webhook-endpoint",
+  "hint": "change",
+  "method": "patch",
+  "path": "/v2/webhooks/{webhook_id}",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "webhook_id": {
+     "type": "string",
+     "description": "ID do webhook."
+    },
+    "url": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 2048,
+     "description": "Endereço que recebe os eventos."
+    },
+    "description": {
+     "anyOf": [
+      {
+       "type": "string",
+       "maxLength": 255
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Descrição do webhook."
+    },
+    "events": {
+     "minItems": 1,
+     "type": "array",
+     "items": {
+      "type": "string",
+      "enum": [
+       "invoice.created",
+       "invoice.paid",
+       "invoice.payment_failed",
+       "invoice.payment_refunded",
+       "invoice.canceled",
+       "invoice.expired",
+       "invoice.refund_requested",
+       "invoice.refunded",
+       "invoice.refund_failed",
+       "invoice.chargedback",
+       "invoice.dispute_alert",
+       "payment.paid",
+       "payment.failed",
+       "payment.refunded",
+       "subscription.created",
+       "subscription.activated",
+       "subscription.renewed",
+       "subscription.grace_started",
+       "subscription.canceled",
+       "subscription.reactivated",
+       "subscription.past_due",
+       "subscription.updated",
+       "dispute.received",
+       "dispute.responded",
+       "dispute.alerted",
+       "dispute.closed",
+       "payment_link.paid",
+       "payment_link.expired"
+      ]
+     },
+     "description": "Eventos que o webhook recebe."
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "active",
+      "inactive"
+     ],
+     "description": "active envia os eventos; inactive pausa o envio."
+    },
+    "idempotency_key": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 255,
+     "pattern": "^[!-~]+$",
+     "description": "Chave única do pedido. Repetir a chamada com a mesma chave não duplica a operação."
+    }
+   },
+   "required": [
+    "webhook_id"
+   ]
+  }
+ },
+ {
+  "name": "webhooks_delete",
+  "title": "Excluir um webhook",
+  "description": "Excluir um webhook. Doc: https://docs.payzu.com.br/api/gateway/delete-merchant-webhook-endpoint",
+  "hint": "change",
+  "method": "delete",
+  "path": "/v2/webhooks/{webhook_id}",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "webhook_id": {
+     "type": "string",
+     "description": "ID do webhook."
+    },
+    "idempotency_key": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 255,
+     "pattern": "^[!-~]+$",
+     "description": "Chave única do pedido. Repetir a chamada com a mesma chave não duplica a operação."
+    }
+   },
+   "required": [
+    "webhook_id"
+   ]
+  }
+ },
+ {
+  "name": "webhooks_rotate_secret",
+  "title": "Trocar o segredo de um webhook",
+  "description": "Trocar o segredo de um webhook. Doc: https://docs.payzu.com.br/api/gateway/rotate-merchant-webhook-secret",
+  "hint": "change",
+  "method": "post",
+  "path": "/v2/webhooks/{webhook_id}/secrets",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "webhook_id": {
+     "type": "string",
+     "description": "ID do webhook."
+    }
+   },
+   "required": [
+    "webhook_id"
+   ]
+  }
+ },
+ {
+  "name": "webhooks_deliveries",
+  "title": "Listar entregas de um webhook",
+  "description": "Listar entregas de um webhook. Doc: https://docs.payzu.com.br/api/gateway/list-merchant-webhook-deliveries",
+  "hint": "read",
+  "method": "get",
+  "path": "/v2/webhooks/{webhook_id}/deliveries",
+  "query": [
+   "cursor",
+   "limit",
+   "created_from",
+   "created_to",
+   "status",
+   "event_type"
+  ],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "webhook_id": {
+     "type": "string",
+     "description": "Identificador do webhook cujas entregas serão listadas."
+    },
+    "cursor": {
+     "type": "string",
+     "description": "Copie o valor de next_cursor da página anterior."
+    },
+    "limit": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100,
+     "default": 20,
+     "description": "Quantidade máxima de itens por página."
+    },
+    "created_from": {
+     "type": "string",
+     "format": "date",
+     "description": "Criados a partir deste dia, no horário de Brasília."
+    },
+    "created_to": {
+     "type": "string",
+     "format": "date",
+     "description": "Criados até este dia, no horário de Brasília."
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "pending",
+      "delivered",
+      "failed"
+     ],
+     "description": "Filtra pelo status da entrega."
+    },
+    "event_type": {
+     "type": "string",
+     "enum": [
+      "invoice.created",
+      "invoice.paid",
+      "invoice.payment_failed",
+      "invoice.payment_refunded",
+      "invoice.canceled",
+      "invoice.expired",
+      "invoice.refund_requested",
+      "invoice.refunded",
+      "invoice.refund_failed",
+      "invoice.chargedback",
+      "invoice.dispute_alert",
+      "payment.paid",
+      "payment.failed",
+      "payment.refunded",
+      "subscription.created",
+      "subscription.activated",
+      "subscription.renewed",
+      "subscription.grace_started",
+      "subscription.canceled",
+      "subscription.reactivated",
+      "subscription.past_due",
+      "subscription.updated",
+      "dispute.received",
+      "dispute.responded",
+      "dispute.alerted",
+      "dispute.closed",
+      "payment_link.paid",
+      "payment_link.expired"
+     ],
+     "description": "Filtra pelo tipo do evento."
+    }
+   },
+   "required": [
+    "webhook_id"
+   ]
+  }
+ },
+ {
+  "name": "webhooks_retry",
+  "title": "Reenviar uma entrega",
+  "description": "Reenviar uma entrega. Doc: https://docs.payzu.com.br/api/gateway/retry-merchant-webhook-delivery",
+  "hint": "add",
+  "method": "post",
+  "path": "/v2/webhooks/{webhook_id}/deliveries/{delivery_id}/retries",
+  "query": [],
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "webhook_id": {
+     "type": "string",
+     "description": "Identificador do webhook dono da entrega."
+    },
+    "delivery_id": {
+     "type": "string",
+     "description": "ID da entrega."
+    },
+    "idempotency_key": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 255,
+     "pattern": "^[!-~]+$",
+     "description": "Chave única do pedido. Repetir a chamada com a mesma chave não duplica a operação."
+    }
+   },
+   "required": [
+    "webhook_id",
+    "delivery_id"
+   ]
+  }
+ }
+]

@@ -1,11 +1,12 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import express from 'express';
 import axios from 'axios';
+import type { Product } from './products.js';
 
 export interface OauthConfig {
   publicUrl: string;
   tokenKey: Buffer;
-  apiUrl: string;
+  product: Product;
 }
 
 const ACCESS_TOKEN_TTL_MS = 60 * 60 * 1000;
@@ -44,10 +45,15 @@ export function requestPublicUrl(req: express.Request, fallback: string): string
   return host && MCP_HOST.test(host) ? `${proto}://${host}` : fallback;
 }
 
+/** Credentials sealed before the second product carry no product and belong to Pix. */
+function belongsTo(product: Product, payload: Record<string, unknown>): boolean {
+  return (payload.product ?? 'pix') === product.key;
+}
+
 export function resolvePayzuToken(config: OauthConfig, bearer: string): string | undefined {
   if (!bearer.startsWith(ACCESS_PREFIX)) return bearer;
   const payload = unseal(config.tokenKey, bearer.slice(ACCESS_PREFIX.length));
-  if (!payload || payload.kind !== 'access' || typeof payload.token !== 'string') return undefined;
+  if (!payload || payload.kind !== 'access' || typeof payload.token !== 'string' || !belongsTo(config.product, payload)) return undefined;
   if (typeof payload.exp !== 'number' || Date.now() > payload.exp) return undefined;
   return payload.token;
 }
@@ -69,7 +75,7 @@ function escapeHtml(value: string): string {
   return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
-function consentPage(params: Record<string, string>, clientName?: string, error?: string): string {
+function consentPage({ title, prefix, permissions, credential }: Product, params: Record<string, string>, clientName?: string, error?: string): string {
   const hidden = Object.entries(params)
     .map(([name, value]) => `<input type="hidden" name="${escapeHtml(name)}" value="${escapeHtml(value)}">`)
     .join('\n      ');
@@ -312,7 +318,7 @@ function consentPage(params: Record<string, string>, clientName?: string, error?
         <img class="logo" src="/brand/logo.png" alt="PayZu">
       </picture>
       <h1>Conectar sua conta</h1>
-      <p class="sub">${requester} está pedindo acesso à sua conta PayZu. Com a sua autorização, ele poderá:</p>
+      <p class="sub">${requester} está pedindo acesso à sua conta ${title}. Com a sua autorização, ele poderá:</p>
       <ul class="perms">
         <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Criar e consultar cobranças Pix</li>
         <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Ver saldo, transações e relatórios</li>
@@ -320,12 +326,12 @@ function consentPage(params: Record<string, string>, clientName?: string, error?
       </ul>
       ${redirectHost ? `<p class="dest">Ao autorizar, você retorna para <strong>${escapeHtml(redirectHost)}</strong>. Só continue se foi você quem iniciou esta conexão.</p>` : ''}
       ${error ? `<div class="err">${error}</div>` : ''}
-      <form method="post" action="/authorize" id="consent">
+      <form method="post" action="${prefix}/authorize" id="consent">
         ${hidden}
-        <label for="token">Token de API</label>
+        <label for="token">${credential.label}</label>
         <div class="field">
-          <input type="password" id="token" name="token" autocomplete="off" required placeholder="Cole seu token">
-          <button type="button" class="toggle" id="toggle" aria-label="Mostrar token">
+          <input type="password" id="token" name="token" autocomplete="off" required placeholder="Cole aqui">
+          <button type="button" class="toggle" id="toggle" aria-label="Mostrar">
             <svg id="eye-show" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
             <svg id="eye-hide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="m3 3 18 18"/><path d="M10.6 5.1A10.9 10.9 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-2.4 3.3"/><path d="M6.6 6.6C3.9 8.4 2 12 2 12s3.5 7 10 7a10 10 0 0 0 3.4-.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
           </button>
@@ -333,9 +339,9 @@ function consentPage(params: Record<string, string>, clientName?: string, error?
         <button type="submit" class="submit" id="submit">Autorizar</button>
       </form>
       <div class="help">
-        <div class="help-title">Onde encontro meu token?</div>
-        <a class="help-row" href="https://web.payzu.com.br/developers/credentials" target="_blank" rel="noopener"><span>Processamento</span><span class="help-go">Pegar token →</span></a>
-        <a class="help-tutorial" href="https://suporte.payzu.com.br/portal/pt-br/kb/articles/api-payzu-acessar-e-administrar-token-de-api-no-dashboard" target="_blank" rel="noopener">Ver o tutorial completo na central de ajuda</a>
+        <div class="help-title">Onde encontro?</div>
+        <a class="help-row" href="${credential.url}" target="_blank" rel="noopener"><span>${title}</span><span class="help-go">${credential.urlLabel} →</span></a>
+        <a class="help-tutorial" href="${credential.helpUrl}" target="_blank" rel="noopener">Ver o tutorial completo na central de ajuda</a>
       </div>
     </div>
     <div class="panel">
@@ -358,7 +364,7 @@ function consentPage(params: Record<string, string>, clientName?: string, error?
     token.type = hiddenNow ? 'text' : 'password';
     document.getElementById('eye-show').style.display = hiddenNow ? 'none' : '';
     document.getElementById('eye-hide').style.display = hiddenNow ? '' : 'none';
-    toggle.setAttribute('aria-label', hiddenNow ? 'Ocultar token' : 'Mostrar token');
+    toggle.setAttribute('aria-label', hiddenNow ? 'Ocultar' : 'Mostrar');
   });
   document.getElementById('consent').addEventListener('submit', () => {
     const submit = document.getElementById('submit');
@@ -391,7 +397,7 @@ function sendConsent(res: express.Response, status: number, redirectUri: string 
 }
 
 function checkPayzuToken(config: OauthConfig, token: string): Promise<number> {
-  return axios.get(`${config.apiUrl}/user`, {
+  return axios.get(`${config.product.apiUrl}${config.product.accountPath}`, {
     headers: { Authorization: `Bearer ${token}` },
     timeout: 10_000,
     validateStatus: () => true,
@@ -400,12 +406,15 @@ function checkPayzuToken(config: OauthConfig, token: string): Promise<number> {
 
 export function createOauthRouter(config: OauthConfig): express.Router {
   const router = express.Router();
+  const { product } = config;
+  const { prefix } = product;
+  const sealed = (payload: Record<string, unknown>) => seal(config.tokenKey, { ...payload, product: product.key });
 
   const metadataFor = (base: string) => ({
-    issuer: base,
-    authorization_endpoint: `${base}/authorize`,
-    token_endpoint: `${base}/token`,
-    registration_endpoint: `${base}/register`,
+    issuer: `${base}${prefix}`,
+    authorization_endpoint: `${base}${prefix}/authorize`,
+    token_endpoint: `${base}${prefix}/token`,
+    registration_endpoint: `${base}${prefix}/register`,
     response_types_supported: ['code'],
     grant_types_supported: ['authorization_code', 'refresh_token'],
     code_challenge_methods_supported: ['S256'],
@@ -417,20 +426,19 @@ export function createOauthRouter(config: OauthConfig): express.Router {
     res.json(metadataFor(requestPublicUrl(req, config.publicUrl)));
   };
 
-  router.get('/.well-known/oauth-authorization-server', sendMeta);
-  router.get('/.well-known/openid-configuration', sendMeta);
-  router.get(['/.well-known/oauth-protected-resource', '/.well-known/oauth-protected-resource/mcp'], (req, res) => {
+  router.get([`/.well-known/oauth-authorization-server${prefix}`, `/.well-known/openid-configuration${prefix}`], sendMeta);
+  router.get([`/.well-known/oauth-protected-resource${prefix}`, `/.well-known/oauth-protected-resource${prefix}/mcp`], (req, res) => {
     const base = requestPublicUrl(req, config.publicUrl);
     res.json({
-      resource: base,
-      resource_name: 'PayZu',
-      resource_documentation: 'https://docs.payzu.com.br/docs/comece-aqui/mcp',
-      authorization_servers: [base],
+      resource: `${base}${prefix}`,
+      resource_name: product.title,
+      resource_documentation: product.docs,
+      authorization_servers: [`${base}${prefix}`],
       bearer_methods_supported: ['header'],
     });
   });
 
-  router.post('/register', express.json(), (req, res) => {
+  router.post(`${prefix}/register`, express.json(), (req, res) => {
     const redirectUris = req.body?.redirect_uris;
     const valid = Array.isArray(redirectUris)
       && redirectUris.length > 0
@@ -441,7 +449,7 @@ export function createOauthRouter(config: OauthConfig): express.Router {
       return;
     }
     const clientName = typeof req.body?.client_name === 'string' ? req.body.client_name.slice(0, 60) : undefined;
-    const clientId = CLIENT_PREFIX + seal(config.tokenKey, { kind: 'client', redirectUris, name: clientName });
+    const clientId = CLIENT_PREFIX + sealed({ kind: 'client', redirectUris, name: clientName });
     res.status(201).json({
       client_id: clientId,
       redirect_uris: redirectUris,
@@ -454,14 +462,14 @@ export function createOauthRouter(config: OauthConfig): express.Router {
   function validateClient(clientId: string | undefined, redirectUri: string | undefined): { name?: string } | undefined {
     if (!clientId?.startsWith(CLIENT_PREFIX) || !redirectUri) return undefined;
     const payload = unseal(config.tokenKey, clientId.slice(CLIENT_PREFIX.length));
-    const valid = payload?.kind === 'client'
+    const valid = payload?.kind === 'client' && belongsTo(product, payload)
       && Array.isArray(payload.redirectUris)
       && payload.redirectUris.includes(redirectUri);
     if (!valid) return undefined;
     return { name: typeof payload?.name === 'string' ? payload.name : undefined };
   }
 
-  router.get('/authorize', (req, res) => {
+  router.get(`${prefix}/authorize`, (req, res) => {
     const { client_id, redirect_uri, state, code_challenge, code_challenge_method, response_type } = req.query as Record<string, string | undefined>;
     const client = validateClient(client_id, redirect_uri);
     if (!client) {
@@ -472,7 +480,7 @@ export function createOauthRouter(config: OauthConfig): express.Router {
       res.status(400).send('Requisição de autorização inválida.');
       return;
     }
-    sendConsent(res, 200, redirect_uri, consentPage({
+    sendConsent(res, 200, redirect_uri, consentPage(product, {
       client_id: client_id ?? '',
       redirect_uri: redirect_uri ?? '',
       state: state ?? '',
@@ -480,7 +488,7 @@ export function createOauthRouter(config: OauthConfig): express.Router {
     }, client.name));
   });
 
-  router.post('/authorize', express.urlencoded({ extended: false }), async (req, res) => {
+  router.post(`${prefix}/authorize`, express.urlencoded({ extended: false }), async (req, res) => {
     const { client_id, redirect_uri, state, code_challenge, token } = req.body as Record<string, string | undefined>;
     const client = validateClient(client_id, redirect_uri);
     if (!client || !code_challenge || !token) {
@@ -488,7 +496,7 @@ export function createOauthRouter(config: OauthConfig): express.Router {
       return;
     }
     const rerender = (message: string) => {
-      sendConsent(res, 401, redirect_uri, consentPage({
+      sendConsent(res, 401, redirect_uri, consentPage(product, {
         client_id: client_id ?? '',
         redirect_uri: redirect_uri ?? '',
         state: state ?? '',
@@ -497,14 +505,14 @@ export function createOauthRouter(config: OauthConfig): express.Router {
     };
     try {
       if (await checkPayzuToken(config, token.trim()) !== 200) {
-        rerender('Token inválido ou sem acesso. Confira no painel e tente novamente.');
+        rerender('Credencial inválida ou sem acesso. Confira no painel e tente novamente.');
         return;
       }
     } catch {
-      rerender('Não foi possível validar o token agora. Tente novamente.');
+      rerender('Não foi possível validar agora. Tente novamente.');
       return;
     }
-    const code = CODE_PREFIX + seal(config.tokenKey, {
+    const code = CODE_PREFIX + sealed({
       kind: 'code',
       token: token.trim(),
       challenge: code_challenge,
@@ -518,7 +526,7 @@ export function createOauthRouter(config: OauthConfig): express.Router {
     res.redirect(302, target.toString());
   });
 
-  router.post('/token', express.urlencoded({ extended: false }), async (req, res) => {
+  router.post(`${prefix}/token`, express.urlencoded({ extended: false }), async (req, res) => {
     const { grant_type } = req.body as Record<string, string | undefined>;
 
     if (grant_type === 'authorization_code') {
@@ -528,7 +536,7 @@ export function createOauthRouter(config: OauthConfig): express.Router {
         return;
       }
       const payload = unseal(config.tokenKey, code.slice(CODE_PREFIX.length));
-      if (!payload || payload.kind !== 'code' || typeof payload.exp !== 'number' || Date.now() > payload.exp) {
+      if (!payload || payload.kind !== 'code' || !belongsTo(product, payload) || typeof payload.exp !== 'number' || Date.now() > payload.exp) {
         oauthError(res, 400, 'invalid_grant', 'Expired or invalid authorization code');
         return;
       }
@@ -542,7 +550,7 @@ export function createOauthRouter(config: OauthConfig): express.Router {
         oauthError(res, 400, 'invalid_grant', 'PKCE verification failed');
         return;
       }
-      res.json(issueTokens(config, String(payload.token)));
+      res.json(issueTokens(sealed, String(payload.token)));
       return;
     }
 
@@ -553,7 +561,7 @@ export function createOauthRouter(config: OauthConfig): express.Router {
         return;
       }
       const payload = unseal(config.tokenKey, refresh_token.slice(REFRESH_PREFIX.length));
-      if (!payload || payload.kind !== 'refresh' || typeof payload.exp !== 'number' || Date.now() > payload.exp) {
+      if (!payload || payload.kind !== 'refresh' || !belongsTo(product, payload) || typeof payload.exp !== 'number' || Date.now() > payload.exp) {
         oauthError(res, 400, 'invalid_grant', 'Expired or invalid refresh token');
         return;
       }
@@ -562,7 +570,7 @@ export function createOauthRouter(config: OauthConfig): express.Router {
         oauthError(res, 400, 'invalid_grant', 'The PayZu token was replaced. Connect the account again.');
         return;
       }
-      res.json(issueTokens(config, String(payload.token)));
+      res.json(issueTokens(sealed, String(payload.token)));
       return;
     }
 
@@ -572,12 +580,12 @@ export function createOauthRouter(config: OauthConfig): express.Router {
   return router;
 }
 
-function issueTokens(config: OauthConfig, payzuToken: string) {
+function issueTokens(sealed: (payload: Record<string, unknown>) => string, payzuToken: string) {
   return {
-    access_token: ACCESS_PREFIX + seal(config.tokenKey, { kind: 'access', token: payzuToken, exp: Date.now() + ACCESS_TOKEN_TTL_MS }),
+    access_token: ACCESS_PREFIX + sealed({ kind: 'access', token: payzuToken, exp: Date.now() + ACCESS_TOKEN_TTL_MS }),
     token_type: 'Bearer',
     expires_in: Math.floor(ACCESS_TOKEN_TTL_MS / 1000),
-    refresh_token: REFRESH_PREFIX + seal(config.tokenKey, { kind: 'refresh', token: payzuToken, exp: Date.now() + REFRESH_TOKEN_TTL_MS }),
+    refresh_token: REFRESH_PREFIX + sealed({ kind: 'refresh', token: payzuToken, exp: Date.now() + REFRESH_TOKEN_TTL_MS }),
     scope: 'payzu',
   };
 }

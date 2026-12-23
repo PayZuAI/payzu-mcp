@@ -11,6 +11,13 @@ jobs:
     permissions:
       contents: read
       id-token: write
+    strategy:
+      fail-fast: false
+      matrix:
+        product: [pix, gateway]
+    defaults:
+      run:
+        working-directory: packages/${{ matrix.product }}
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -22,22 +29,21 @@ jobs:
       - name: npm com suporte a trusted publishing
         run: npm install -g npm@latest
       - run: pnpm install --frozen-lockfile
-      - run: pnpm -r build
+      - run: pnpm build
       - name: package.json sem correção automática do npm
-        working-directory: packages/pix
         run: |
           npm pkg fix
           git diff --exit-code package.json
-      - name: Publish @payzu/mcp-pix
-        working-directory: packages/pix
+      - name: Publish @payzu/mcp-${{ matrix.product }}
         env:
           # First version of a new name is published with the token; later ones may use trusted publishing.
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
+          NAME="@payzu/mcp-${{ matrix.product }}"
           LOCAL=$(node -p "require('./package.json').version")
-          PUBLISHED=$(npm view "@payzu/mcp-pix@$LOCAL" version 2>/dev/null || true)
+          PUBLISHED=$(npm view "$NAME@$LOCAL" version 2>/dev/null || true)
           if [ -n "$PUBLISHED" ]; then
-            echo "@payzu/mcp-pix@$LOCAL ja publicado, pulando"
+            echo "$NAME@$LOCAL ja publicado, pulando"
           else
             npm publish --access=public
           fi

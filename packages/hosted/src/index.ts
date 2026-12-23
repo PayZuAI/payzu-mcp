@@ -1,20 +1,15 @@
-#!/usr/bin/env node
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
-import { bool, cleanEnv, port, str, url } from 'envalid';
+import { cleanEnv, port, str, url } from 'envalid';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
-import { createHttp } from './client.js';
-import { createServer } from './server.js';
 import { createOauthRouter, resolvePayzuToken, requestPublicUrl } from './oauth.js';
-import { VERSION } from './version.js';
+import { createProducts, type Product } from './products.js';
 
 const env = cleanEnv(process.env, {
   PORT: port({ default: 8080 }),
-  PAYZU_API_URL: url({
-    default: 'https://api.pix.payzu.com.br/v1',
-    desc: 'Base URL of the Pix Processamento API',
-  }),
+  PAYZU_PIX_API_URL: url({ default: 'https://api.pix.payzu.com.br/v1', desc: 'Base URL of the PayZu Pix API' }),
+  PAYZU_GATEWAY_API_URL: url({ default: 'https://api.payzu.io', desc: 'Base URL of the PayZu Gateway API' }),
   MCP_PUBLIC_URL: url({
     default: 'https://mcp.payzu.com.br',
     desc: 'Public base URL of this MCP server (OAuth issuer)',
@@ -22,21 +17,14 @@ const env = cleanEnv(process.env, {
   MCP_TOKEN_KEY: str({
     desc: '32-byte hex key for sealing OAuth tokens',
   }),
-  MCP_ENABLE_CASHOUT: bool({
-    default: false,
-    desc: 'Expose withdrawal/transfer tools. Keep false on the shared hosted server: one egress IP defeats per-account IP whitelisting for cash-out.',
-  }),
 });
 
-const oauthConfig = {
-  publicUrl: env.MCP_PUBLIC_URL,
-  tokenKey: Buffer.from(env.MCP_TOKEN_KEY, 'hex'),
-  apiUrl: env.PAYZU_API_URL,
-};
-
-if (oauthConfig.tokenKey.length !== 32) {
+const tokenKey = Buffer.from(env.MCP_TOKEN_KEY, 'hex');
+if (tokenKey.length !== 32) {
   throw new Error('MCP_TOKEN_KEY must be 32 bytes hex-encoded');
 }
+
+const products = createProducts({ pix: env.PAYZU_PIX_API_URL, gateway: env.PAYZU_GATEWAY_API_URL });
 
 const app = express();
 app.set('trust proxy', true);
@@ -54,7 +42,7 @@ app.use((req, res, next) => {
 });
 
 app.get('/healthz', (_req, res) => {
-  res.json({ status: 'ok', name: 'payzu-mcp-pix', version: VERSION });
+  res.json({ status: 'ok', name: 'payzu-mcp', products: products.map(({ key }) => key) });
 });
 
 const assetsDir = join(dirname(fileURLToPath(import.meta.url)), '..', 'assets');
@@ -83,34 +71,30 @@ app.get('/', (_req, res) => {
   res.redirect(301, 'https://ia.payzu.com.br/');
 });
 
-app.use(createOauthRouter(oauthConfig));
-
 function extractBearer(header: string | undefined): string | undefined {
   const match = header?.match(/^Bearer\s+(.+)$/i);
   return match?.[1];
 }
 
-app.post('/mcp', express.json({ limit: '2mb' }), async (req, res) => {
+async function handleMcp(product: Product, req: express.Request, res: express.Response) {
   const bearer = extractBearer(req.header('authorization'));
-  const token = bearer ? resolvePayzuToken(oauthConfig, bearer) : undefined;
+  const token = bearer ? resolvePayzuToken({ publicUrl: env.MCP_PUBLIC_URL, tokenKey, product }, bearer) : undefined;
   if (!token) {
     res
       .status(401)
-      .set('WWW-Authenticate', `Bearer resource_metadata="${requestPublicUrl(req, env.MCP_PUBLIC_URL)}/.well-known/oauth-protected-resource"`)
+      .set('WWW-Authenticate', `Bearer resource_metadata="${requestPublicUrl(req, env.MCP_PUBLIC_URL)}/.well-known/oauth-protected-resource${product.prefix}"`)
       .json({
         jsonrpc: '2.0',
         error: {
           code: -32001,
-          message: 'Missing or invalid credentials. Authenticate via OAuth or send "Authorization: Bearer <PAYZU_TOKEN>" (create one in the dashboard: https://web.payzu.com.br/developers/credentials).',
+          message: `Missing or invalid credentials. Authenticate via OAuth or send "Authorization: Bearer <credential>" (create one in the dashboard: ${product.credential.url}).`,
         },
         id: null,
       });
     return;
   }
 
-  const server = createServer(createHttp({ token, baseUrl: env.PAYZU_API_URL }), {
-    enableCashOut: env.MCP_ENABLE_CASHOUT,
-  });
+  const server = product.connect(token);
   const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
 
   res.on('close', () => {
@@ -122,7 +106,7 @@ app.post('/mcp', express.json({ limit: '2mb' }), async (req, res) => {
     await server.connect(transport);
     await transport.handleRequest(req, res, req.body);
   } catch (err) {
-    process.stderr.write(`[payzu-mcp-pix] request error: ${err instanceof Error ? err.message : String(err)}\n`);
+    process.stderr.write(`[payzu-mcp] ${product.key} request error: ${err instanceof Error ? err.message : String(err)}\n`);
     if (!res.headersSent) {
       res.status(500).json({
         jsonrpc: '2.0',
@@ -131,19 +115,24 @@ app.post('/mcp', express.json({ limit: '2mb' }), async (req, res) => {
       });
     }
   }
-});
+}
 
 const methodNotAllowed = (_req: express.Request, res: express.Response) => {
   res.status(405).json({
     jsonrpc: '2.0',
-    error: { code: -32000, message: 'Method not allowed. This server is stateless: use POST /mcp.' },
+    error: { code: -32000, message: 'Method not allowed. This server is stateless: send a POST.' },
     id: null,
   });
 };
 
-app.get('/mcp', methodNotAllowed);
-app.delete('/mcp', methodNotAllowed);
+for (const product of products) {
+  app.use(createOauthRouter({ publicUrl: env.MCP_PUBLIC_URL, tokenKey, product }));
+  app.route(`${product.prefix}/mcp`)
+    .post(express.json({ limit: '2mb' }), (req, res) => handleMcp(product, req, res))
+    .get(methodNotAllowed)
+    .delete(methodNotAllowed);
+}
 
 app.listen(env.PORT, () => {
-  process.stderr.write(`[payzu-mcp-pix] remote v${VERSION} listening on :${env.PORT}\n`);
+  process.stderr.write(`[payzu-mcp] listening on :${env.PORT}\n`);
 });

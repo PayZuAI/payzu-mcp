@@ -1,5 +1,5 @@
 import type { ToolAnnotations } from '@modelcontextprotocol/sdk/types.js';
-import { formatError } from './client.js';
+import { formatError } from './http.js';
 
 function stripHeavy(value: unknown, fields: readonly string[]): unknown {
   if (Array.isArray(value)) return value.map((v) => stripHeavy(v, fields));
@@ -56,10 +56,6 @@ export function fail(err: unknown) {
     ],
   };
 }
-
-export const docBase = 'https://docs.payzu.com.br/api/pix';
-
-export const SECRET_ONCE = 'O segredo aparece só nesta resposta; não existe rota para lê-lo de novo.';
 
 export const READ_ONLY: ToolAnnotations = { readOnlyHint: true };
 

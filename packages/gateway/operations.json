@@ -1,0 +1,92 @@
+{
+  "contract": "https://docs.payzu.com.br/openapi/gateway.json",
+  "docs": "https://docs.payzu.com.br/api/gateway",
+  "docSlugs": { "getMerchantAccount": "api-key-auth" },
+  "tools": {
+    "getMerchantAccount": { "name": "account_get", "hint": "read" },
+    "getMerchantSettings": { "name": "settings_get", "hint": "read" },
+    "updateMerchantSettings": { "name": "settings_update", "hint": "change" },
+    "searchMerchantInvoices": { "name": "invoices_search", "hint": "read" },
+    "getMerchantInvoice": { "name": "invoices_get", "hint": "read" },
+    "createMerchantInvoice": { "name": "invoices_create", "hint": "add", "omit": ["payment"] },
+    "payMerchantInvoice": {
+      "name": "invoices_pay",
+      "hint": "change",
+      "omit": ["card_token", "payment_token", "provider_card_token", "cvv", "save_card", "credit_card", "three_d_secure", "fraud_analysis"]
+    },
+    "sendMerchantInvoiceNotification": { "name": "invoices_notify", "hint": "add" },
+    "cancelMerchantInvoice": { "name": "invoices_cancel", "hint": "change" },
+    "refundMerchantInvoice": { "name": "invoices_refund", "hint": "change", "cashOut": true },
+    "listMerchantPayments": { "name": "payments_list", "hint": "read" },
+    "getMerchantPayment": { "name": "payments_get", "hint": "read" },
+    "listMerchantRefunds": { "name": "refunds_list", "hint": "read" },
+    "getMerchantRefund": { "name": "refunds_get", "hint": "read" },
+    "searchMerchantLinks": { "name": "links_search", "hint": "read" },
+    "getMerchantLinksSummary": { "name": "links_summary", "hint": "read" },
+    "getMerchantLink": { "name": "links_get", "hint": "read" },
+    "createMerchantLink": { "name": "links_create", "hint": "add" },
+    "updateMerchantLink": { "name": "links_update", "hint": "change" },
+    "cancelMerchantLink": { "name": "links_cancel", "hint": "change" },
+    "reactivateMerchantLink": { "name": "links_reactivate", "hint": "add" },
+    "listMerchantPlans": { "name": "plans_list", "hint": "read" },
+    "getMerchantPlan": { "name": "plans_get", "hint": "read" },
+    "listMerchantPlanEvents": { "name": "plans_events", "hint": "read" },
+    "createMerchantPlan": { "name": "plans_create", "hint": "add" },
+    "updateMerchantPlan": { "name": "plans_update", "hint": "change" },
+    "deleteMerchantPlan": { "name": "plans_delete", "hint": "change" },
+    "searchMerchantSubscriptions": { "name": "subscriptions_search", "hint": "read" },
+    "getMerchantSubscription": { "name": "subscriptions_get", "hint": "read" },
+    "listMerchantSubscriptionInvoices": { "name": "subscriptions_invoices", "hint": "read" },
+    "createMerchantSubscription": {
+      "name": "subscriptions_create",
+      "hint": "change",
+      "omit": ["card_token", "payment_token", "credit_card", "three_d_secure", "fraud_analysis"]
+    },
+    "updateMerchantSubscription": { "name": "subscriptions_update", "hint": "change" },
+    "cancelMerchantSubscription": { "name": "subscriptions_cancel", "hint": "change" },
+    "reactivateMerchantSubscription": { "name": "subscriptions_reactivate", "hint": "change" },
+    "searchMerchantCustomers": { "name": "customers_search", "hint": "read" },
+    "getMerchantCustomer": { "name": "customers_get", "hint": "read" },
+    "createMerchantCustomer": { "name": "customers_create", "hint": "add" },
+    "updateMerchantCustomer": { "name": "customers_update", "hint": "change" },
+    "deleteMerchantCustomer": { "name": "customers_delete", "hint": "change" },
+    "listMerchantCustomerAddresses": { "name": "addresses_list", "hint": "read" },
+    "getMerchantCustomerAddress": { "name": "addresses_get", "hint": "read" },
+    "createMerchantCustomerAddress": { "name": "addresses_create", "hint": "add" },
+    "updateMerchantCustomerAddress": { "name": "addresses_update", "hint": "change" },
+    "deleteMerchantCustomerAddress": { "name": "addresses_delete", "hint": "change" },
+    "listMerchantCustomerCards": { "name": "cards_list", "hint": "read" },
+    "getMerchantCustomerCard": { "name": "cards_get", "hint": "read" },
+    "deleteMerchantCustomerCard": { "name": "cards_delete", "hint": "change" },
+    "listMerchantChargebacks": { "name": "disputes_list", "hint": "read" },
+    "getMerchantChargeback": { "name": "disputes_get", "hint": "read" },
+    "getMerchantChargebackDocument": { "name": "disputes_document", "hint": "read" },
+    "defendMerchantChargeback": { "name": "disputes_defend", "hint": "change" },
+    "acceptMerchantChargeback": { "name": "disputes_accept", "hint": "change", "cashOut": true },
+    "listCurrencyRates": { "name": "currencies_list", "hint": "read" },
+    "getCurrencyRate": { "name": "currencies_rate", "hint": "read" },
+    "getCurrencyConversion": { "name": "currencies_convert", "hint": "read" },
+    "listMerchantWebhookEndpoints": { "name": "webhooks_list", "hint": "read" },
+    "getMerchantWebhookEndpoint": { "name": "webhooks_get", "hint": "read" },
+    "createMerchantWebhookEndpoint": { "name": "webhooks_create", "hint": "add" },
+    "updateMerchantWebhookEndpoint": { "name": "webhooks_update", "hint": "change" },
+    "deleteMerchantWebhookEndpoint": { "name": "webhooks_delete", "hint": "change" },
+    "rotateMerchantWebhookSecret": { "name": "webhooks_rotate_secret", "hint": "change" },
+    "listMerchantWebhookDeliveries": { "name": "webhooks_deliveries", "hint": "read" },
+    "retryMerchantWebhookDelivery": { "name": "webhooks_retry", "hint": "add" }
+  },
+  "excluded": {
+    "A lista e a busca devolvem o mesmo; a busca não leva dado do cliente na URL": [
+      "listMerchantInvoices", "listMerchantLinks", "listMerchantSubscriptions", "listMerchantCustomers"
+    ],
+    "Dado de cartão não passa pelo assistente": [
+      "createCardToken", "createSopSession", "createMerchantCustomerCard", "updateMerchantCustomerCard",
+      "createMerchantCustomerCardAuthentication"
+    ],
+    "Rotas da página de pagamento, usadas pelo comprador": [
+      "getCheckoutInvoice", "payCheckoutInvoice", "getCheckoutPaymentLink", "createCheckoutPaymentLinkInvoice",
+      "getCheckoutPlan", "createCheckoutSubscription", "getCheckoutSubscription", "payCheckoutPaymentLink", "getCheckoutPayment"
+    ],
+    "O servidor já recebe a chave da conta": ["issueOAuthToken"]
+  }
+}

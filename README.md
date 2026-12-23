@@ -4,9 +4,12 @@ Model Context Protocol servers for the [PayZu APIs](https://docs.payzu.com.br). 
 
 ## Packages
 
-| Package | API | Tools | Install |
-|---|---|---|---|
-| [`@payzu/mcp-pix`](packages/pix) | Pix Processamento | 50 | `npx -y @payzu/mcp-pix` |
+| Package | API | Tools | Hosted | Local |
+|---|---|---|---|---|
+| [`@payzu/mcp-pix`](packages/pix) | PayZu Pix | 50 | `https://mcp.payzu.com.br/mcp` | `npx -y @payzu/mcp-pix` |
+| [`@payzu/mcp-gateway`](packages/gateway) | PayZu Gateway | 63 | `https://mcp.payzu.com.br/gateway/mcp` | `npx -y @payzu/mcp-gateway` |
+
+Hosted servers never move money out of the account. The tools that do exist only in the local install.
 
 ## Hosted server (no install)
 
@@ -43,7 +46,9 @@ The server is stateless and holds no credentials: OAuth access tokens are sealed
 
 Restart Claude Desktop. Test by asking _"qual meu saldo PayZu?"_ — Claude will call `account_balance` automatically.
 
-## Conventions
+## Pix conventions
+
+Each package documents its own rules. Mind the unit: Pix amounts are decimals in BRL, Gateway amounts are integers in cents.
 
 - **Amounts in BRL decimals** (`99.90`, not `9990`). Centavos at input are rejected.
 - **`clientReference` required** on all create operations for idempotency.
@@ -68,6 +73,8 @@ Point the server at the [sandbox](https://docs.payzu.com.br/docs/pix/ambientes) 
 ```bash
 pnpm install
 pnpm -r build
+pnpm test
+node scripts/sync-contract.mjs gateway  # rewrites the Gateway tools from the published contract
 cd packages/pix && PAYZU_TOKEN=xxx node dist/index.js  # stdio mode
 ```
 
