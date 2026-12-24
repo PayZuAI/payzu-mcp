@@ -2,6 +2,8 @@
 
 Model Context Protocol servers for the [PayZu APIs](https://docs.payzu.com.br). Plug into Antigravity, Claude Code, Claude Desktop, Cursor, Windsurf, and any other MCP-compatible AI client so the assistant can call PayZu directly with typed tools.
 
+AI agents: read [AGENTS.md](AGENTS.md).
+
 ## Packages
 
 | Package | API | Tools | Hosted | Local |
